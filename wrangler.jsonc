@@ -20,6 +20,19 @@
       "binding": "MAIL_KV",
       "id": "a78cc83a458748a5b3ed236e895ebab6"
     }
+  ],
+  // ── User accounts (v3) ──────────────────────────────────────────────
+  // D1 database esimdealer-net-db — REAL id (created in Cloudflare
+  // 2026-12-09). Tables (users / sessions / saved_addresses) auto-create
+  // on first use via CREATE TABLE IF NOT EXISTS in app/lib/auth.ts;
+  // migrations/0001_auth.sql holds the same schema for manual runs.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "esimdealer-net-db",
+      "database_id": "1e3c2caf-a757-4cce-86a8-6a896d678309",
+      "migrations_dir": "migrations"
+    }
   ]
   // Custom domain esimdealer.net is connected in the Cloudflare dashboard
   // to this Worker (esimdealer-net).

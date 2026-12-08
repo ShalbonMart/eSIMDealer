@@ -1,9 +1,43 @@
-# DEPLOY — esimdealer.net (still owed, Cloudflare/NameCheap side)
+# DEPLOY — esimdealer.net
 
-The code in this project is complete and verified locally, but the site
-cannot receive mail or go live until these account-side steps are done.
-They need the owner's Cloudflare / NameCheap logins — code alone cannot
-do them.
+## v3 (accounts + saved addresses + mobile pass + refresh bug fix) — deploy steps
+
+Status: v1/v2 below are DONE and the site is LIVE. v3 adds user
+accounts on Cloudflare D1. The D1 database is ALREADY CREATED:
+
+- **D1 database:** `esimdealer-net-db`
+- **Database ID:** `1e3c2caf-a757-4cce-86a8-6a896d678309` — already
+  pasted into `wrangler.jsonc` → `d1_databases[0].database_id`
+  (binding `DB`). Nothing to paste.
+- **Tables:** `users` / `sessions` / `saved_addresses` AUTO-CREATE on
+  first use (`CREATE TABLE IF NOT EXISTS` in `app/lib/auth.ts`) —
+  the Git deploy only runs `wrangler deploy`, no migration step is
+  required. The same schema is in `migrations/0001_auth.sql` if you
+  ever want to run it manually
+  (`wrangler d1 migrations apply esimdealer-net-db`).
+
+Deploy = commit + push to GitHub (`ShalbonMart/eSIMDealer`, main) —
+Cloudflare's Git integration rebuilds and deploys the Worker
+automatically, exactly like v1/v2.
+
+After deploy, verify:
+1. Sign up at `/signup`, log out, log back in — the address you opened
+   while logged in appears under "My Saved Addresses".
+2. Open that saved address's inbox in a private window while logged
+   out — it must show "This address is private" (the API returns 403).
+3. Refresh the homepage several times — the email address must NOT
+   change (v3 bug fix: it is persisted in the `esd_current_address`
+   cookie and restored by the page loader).
+4. Check the site on a phone (~375px): no sideways scrolling, the
+   action buttons are a 2×2 grid, the ☰ menu holds nav + Log in/Sign Up.
+
+---
+
+## v1 initial setup (DONE 2026-12-09 — kept for reference)
+
+The steps below were completed when the site first went live
+(Cloudflare zone + NameCheap nameservers, MAIL_KV, GitHub repo,
+Worker deploy, custom domains, Email Routing catch-all → Worker).
 
 ## Checklist
 
