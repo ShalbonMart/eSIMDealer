@@ -13,10 +13,25 @@ export interface MailKVNamespace {
   delete(key: string): Promise<void>;
 }
 
+/** The subset of the D1 API this app uses (auth + saved addresses). */
+export interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement;
+  first<T = Record<string, unknown>>(): Promise<T | null>;
+  run(): Promise<unknown>;
+  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
+}
+
+export interface D1Database {
+  prepare(query: string): D1PreparedStatement;
+  batch(statements: D1PreparedStatement[]): Promise<unknown[]>;
+}
+
 /** Cloudflare Worker environment bindings (see wrangler.jsonc). */
 export interface WorkerEnv {
   /** KV namespace holding tempmail inboxes — key `inbox:<address>`. */
   MAIL_KV?: MailKVNamespace;
+  /** D1 database for user accounts, sessions and saved addresses. */
+  DB?: D1Database;
 }
 
 /**
