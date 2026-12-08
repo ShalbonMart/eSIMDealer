@@ -114,6 +114,13 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Mobile safety net (v3): nothing may ever stretch the page sideways. */
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 body {
   color: var(--foreground);
   font-family: var(--font-sans);

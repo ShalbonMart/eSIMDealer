@@ -7,6 +7,13 @@ export default [
   route("blog", "routes/blog.tsx"),
   route("faq", "routes/faq.tsx"),
   route("contact", "routes/contact.tsx"),
+  route("login", "routes/login.tsx"),
+  route("signup", "routes/signup.tsx"),
   route("api/tempmail/inbox", "routes/api.tempmail.inbox.ts"),
   route("api/tempmail/attachment", "routes/api.tempmail.attachment.ts"),
+  route("api/auth/signup", "routes/api.auth.signup.ts"),
+  route("api/auth/login", "routes/api.auth.login.ts"),
+  route("api/auth/logout", "routes/api.auth.logout.ts"),
+  route("api/auth/me", "routes/api.auth.me.ts"),
+  route("api/addresses", "routes/api.addresses.ts"),
 ] satisfies RouteConfig;
