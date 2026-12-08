@@ -9,6 +9,7 @@ import {
 import type { Route } from "./+types/root";
 import "./app.css";
 import { Footer, Header } from "~/components/site";
+import { AuthProvider } from "~/components/auth";
 
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -46,13 +47,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return (
-    <div className="flex min-h-screen flex-col text-foreground">
-      <Header />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
-        <Outlet />
-      </main>
-      <Footer />
-    </div>
+    <AuthProvider>
+      <div className="flex min-h-screen flex-col text-foreground">
+        <Header />
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
+          <Outlet />
+        </main>
+        <Footer />
+      </div>
+    </AuthProvider>
   );
 }
 
