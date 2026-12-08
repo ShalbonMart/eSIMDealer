@@ -1,16 +1,19 @@
 import { Button, Input, Modal } from "@heroui/react";
 import {
-  CalendarClock, Check, ChevronLeft, Clock, Copy, Download, Eye, File,
-  FileAudio, FileImage, FileText, FileVideo, Info, Link2, Mail, MailOpen,
-  Paperclip, RefreshCw, ShieldCheck, Shuffle, Trash2, Zap,
+  Bookmark, CalendarClock, Check, ChevronLeft, Clock, Copy, Dices, Download, Eye, File,
+  FileAudio, FileImage, FileText, FileVideo, Info, Link2, Lock, Mail, MailOpen,
+  Paperclip, PenLine, RefreshCw, ShieldCheck, Trash2, Zap,
 } from "lucide-react";
 import * as React from "react";
+import { Link } from "react-router";
+import { useAuth } from "~/components/auth";
 import {
   addressFor, generateLocalPart, generateUSAName, isValidCustomName,
   loadRecentInboxes, parseRouteParam, privateLinkFor, recordRecentInbox,
   removeRecentInbox, type RecentInbox, type TempMessage,
 } from "~/lib/tempmail";
 import { PRIMARY_TEMPMAIL_DOMAIN } from "~/lib/domains";
+import { localPartFromStorage, persistCurrentLocalPart } from "~/lib/current-address";
 import { cn } from "~/lib/utils";
 
 /* ── helpers ──────────────────────────────────────────────────────────── */
@@ -106,16 +109,79 @@ function buildEmailSrcDoc(html: string): string {
   return `<!doctype html><html><head>${head}</head><body>${html}</body></html>`;
 }
 
+/* ── Change-modal option icons ──────────────────────────────────────────
+ * Each generation option gets its OWN distinct SVG (user request):
+ * a simplified US flag for USA names, dice for random codes. */
+
+/** Simplified stars-and-stripes flag (blue canton + dots, red/white stripes). */
+function UsaFlagIcon() {
+  return (
+    <svg viewBox="0 0 36 24" className="h-6 w-8" role="img" aria-label="USA flag">
+      <defs>
+        <clipPath id="esd-flag-clip">
+          <rect x="0" y="0" width="36" height="24" rx="3" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#esd-flag-clip)">
+        <rect width="36" height="24" fill="#ffffff" />
+        {[0, 2, 4, 6, 8, 10, 12].map((i) => (
+          <rect key={i} y={i * (24 / 13)} width="36" height={24 / 13} fill="#b31942" />
+        ))}
+        <rect width="17" height={(24 / 13) * 7} fill="#0a3161" />
+        {[0, 1, 2, 3].map((row) =>
+          [0, 1, 2, 3, 4].map((col) => (
+            <circle
+              key={`${row}-${col}`}
+              cx={2 + col * 3.4 + (row % 2 ? 1.6 : 0)}
+              cy={1.9 + row * 3.1}
+              r="0.95"
+              fill="#ffffff"
+            />
+          )),
+        )}
+      </g>
+    </svg>
+  );
+}
+
+const optionCardClass =
+  "flex min-h-11 items-center gap-3 rounded-2xl bg-[#f2f8fe] px-3 py-2.5 text-left ring-1 ring-[#e3eefc] transition hover:bg-[#e9f3fe] hover:ring-[#c9def5] active:scale-[0.99] dark:bg-[#0e2a4a] dark:ring-[#1d4066] dark:hover:bg-[#123258]";
+const optionTileClass =
+  "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white shadow-sm ring-1 ring-[#e3eefc] dark:bg-[#0a2038] dark:ring-[#1d4066]";
+
 /* ── main app ─────────────────────────────────────────────────────────── */
 
-export function TempMailApp({ routeName }: { routeName?: string }) {
+export function TempMailApp({
+  routeName,
+  initialLocalPart,
+}: {
+  routeName?: string;
+  /** Address restored server-side from the persistence cookie (loader). */
+  initialLocalPart?: string;
+}) {
   const [localPart, setLocalPart] = React.useState<string>(() => {
+    // 1) An explicit private link (/i/:token) always wins.
     if (routeName) {
       const parsed = parseRouteParam(routeName);
       if (parsed) return parsed.localPart;
     }
+    // 2) The address restored by the loader (cookie) — identical on the
+    //    server and during hydration, so a refresh keeps the SAME address.
+    if (initialLocalPart && isValidCustomName(initialLocalPart)) return initialLocalPart;
+    // 3) Client-only fallback (no loader data): localStorage mirror.
+    if (typeof window !== "undefined") {
+      const stored = localPartFromStorage();
+      if (stored) return stored;
+    }
+    // 4) True first visit with no persistence anywhere.
     return generateUSAName();
   });
+
+  /* Persist EVERY address change (generate / change / delete / link)
+     to the cookie + localStorage mirror, so refreshes restore it. */
+  React.useEffect(() => {
+    persistCurrentLocalPart(localPart);
+  }, [localPart]);
   const address = addressFor(localPart, PRIMARY_TEMPMAIL_DOMAIN);
 
   const [messages, setMessages] = React.useState<TempMessage[]>([]);
@@ -135,6 +201,11 @@ export function TempMailApp({ routeName }: { routeName?: string }) {
   const [customError, setCustomError] = React.useState("");
   const [recents, setRecents] = React.useState<RecentInbox[]>([]);
 
+  /* ── Accounts (v3): auto-claim + saved addresses ── */
+  const { user, loading: authLoading, saved, claimAddress, unclaimAddress } = useAuth();
+  const [claimedByOther, setClaimedByOther] = React.useState(false);
+  const [unsaveBusy, setUnsaveBusy] = React.useState<string | null>(null);
+
   const addressRef = React.useRef(address);
   addressRef.current = address;
 
@@ -153,8 +224,15 @@ export function TempMailApp({ routeName }: { routeName?: string }) {
       const res = await fetch(`/api/tempmail/inbox?address=${encodeURIComponent(addr)}`, {
         headers: { Accept: "application/json" },
       });
-      const data = (await res.json()) as { messages?: TempMessage[] };
+      const data = (await res.json()) as { messages?: TempMessage[]; claimed?: boolean };
       if (addressRef.current === addr) {
+        if (res.status === 403 || data.claimed) {
+          // Saved to someone else's account — its inbox is private.
+          setClaimedByOther(true);
+          setMessages([]);
+          return;
+        }
+        if (res.ok) setClaimedByOther(false);
         setMessages(Array.isArray(data.messages) ? data.messages : []);
       }
     } catch {
@@ -163,6 +241,30 @@ export function TempMailApp({ routeName }: { routeName?: string }) {
       if (addressRef.current === addr && !silent) setLoading(false);
     }
   }, []);
+
+  /* v3: when a logged-in user lands on / generates / changes to an
+     address, claim it to his account automatically so it is saved
+     securely and becomes owner-only. */
+  const claimAttemptedFor = React.useRef<string>("");
+  React.useEffect(() => {
+    if (!user) return;
+    const key = `${user.id}:${address}`;
+    if (claimAttemptedFor.current === key) return;
+    claimAttemptedFor.current = key;
+    void claimAddress(address).then((result) => {
+      if (result === "claimed-by-other") setClaimedByOther(true);
+      else if (result === "saved" || result === "already-mine") setClaimedByOther(false);
+    });
+  }, [user, address, claimAddress]);
+
+  /* Scroll to the saved-addresses panel when arriving via #my-addresses. */
+  React.useEffect(() => {
+    if (window.location.hash === "#my-addresses") {
+      document
+        .getElementById("my-addresses")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [user, saved.length]);
 
   /* Initial load + 5s auto-refresh polling. No sounds, ever. */
   React.useEffect(() => {
@@ -290,8 +392,8 @@ export function TempMailApp({ routeName }: { routeName?: string }) {
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5b7292] dark:text-[#9db8d4] sm:text-xs">
               Your Temporary Email Address
             </p>
-            <div className="mt-1 flex items-center gap-2">
-              <h1 className="truncate text-[clamp(1.15rem,3.5vw,1.9rem)] font-extrabold tracking-tight text-[#0a2a52] dark:text-white">
+            <div className="mt-1 flex items-start gap-2">
+              <h1 className="min-w-0 break-all text-[clamp(1.05rem,5.2vw,1.9rem)] font-extrabold leading-tight tracking-tight text-[#0a2a52] dark:text-white">
                 {address}
               </h1>
               <button
@@ -305,7 +407,7 @@ export function TempMailApp({ routeName }: { routeName?: string }) {
             </div>
           </div>
 
-          <div className="flex items-start gap-3 rounded-2xl bg-[#eafaf0] px-4 py-3 ring-1 ring-[#bfe9cd] dark:bg-[#0e3524] dark:ring-[#1d5c3a]">
+          <div className="flex w-full items-start gap-3 rounded-2xl bg-[#eafaf0] px-4 py-3 ring-1 ring-[#bfe9cd] dark:bg-[#0e3524] dark:ring-[#1d5c3a] sm:w-auto">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#22b14c]">
               <Clock className="h-5 w-5 text-white" />
             </span>
@@ -321,21 +423,21 @@ export function TempMailApp({ routeName }: { routeName?: string }) {
           </div>
         </div>
 
-        {/* Action buttons — exact reference colours */}
-        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {/* Action buttons — exact reference colours; 2×2 grid on phones */}
+        <div className="mt-6 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
           <button
             type="button"
             onClick={openChange}
-            className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] px-4 py-3.5 font-bold text-white shadow-md shadow-blue-500/30 transition hover:brightness-105 active:scale-[0.99]"
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] px-2 py-3.5 text-sm font-bold text-white shadow-md shadow-blue-500/30 transition hover:brightness-105 active:scale-[0.99] sm:gap-2 sm:px-4 sm:text-base"
           >
-            <RefreshCw className="h-5 w-5" /> Change Email
+            <RefreshCw className="h-5 w-5 shrink-0" /> Change Email
           </button>
           <button
             type="button"
             onClick={onCopyEmail}
-            className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#4db2ff] to-[#2196f3] px-4 py-3.5 font-bold text-white shadow-md shadow-sky-500/30 transition hover:brightness-105 active:scale-[0.99]"
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#4db2ff] to-[#2196f3] px-2 py-3.5 text-sm font-bold text-white shadow-md shadow-sky-500/30 transition hover:brightness-105 active:scale-[0.99] sm:gap-2 sm:px-4 sm:text-base"
           >
-            <Copy className="h-5 w-5" /> {copiedEmail ? "Copied!" : "Copy Email"}
+            <Copy className="h-5 w-5 shrink-0" /> {copiedEmail ? "Copied!" : "Copy Email"}
           </button>
           <div className="relative">
             {linkCopied && (
@@ -346,21 +448,137 @@ export function TempMailApp({ routeName }: { routeName?: string }) {
             <button
               type="button"
               onClick={onSaveLink}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#2bc45a] to-[#16a34a] px-4 py-3.5 font-bold text-white shadow-md shadow-green-500/30 transition hover:brightness-105 active:scale-[0.99]"
+              className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#2bc45a] to-[#16a34a] px-2 py-3.5 text-sm font-bold text-white shadow-md shadow-green-500/30 transition hover:brightness-105 active:scale-[0.99] sm:gap-2 sm:px-4 sm:text-base"
             >
-              <Link2 className="h-5 w-5" /> Save Link
-              {linkCopied && <Check className="h-5 w-5" />}
+              <Link2 className="h-5 w-5 shrink-0" /> Save Link
+              {linkCopied && <Check className="h-5 w-5 shrink-0" />}
             </button>
           </div>
           <button
             type="button"
             onClick={() => setDeleteConfirmOpen(true)}
-            className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#ff6b61] to-[#f43f3f] px-4 py-3.5 font-bold text-white shadow-md shadow-red-500/30 transition hover:brightness-105 active:scale-[0.99]"
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#ff6b61] to-[#f43f3f] px-2 py-3.5 text-sm font-bold text-white shadow-md shadow-red-500/30 transition hover:brightness-105 active:scale-[0.99] sm:gap-2 sm:px-4 sm:text-base"
           >
-            <Trash2 className="h-5 w-5" /> Delete Email
+            <Trash2 className="h-5 w-5 shrink-0" /> Delete Email
           </button>
         </div>
       </section>
+
+      {/* ── My Saved Addresses (v3 accounts) ─────────────────────── */}
+      {!authLoading &&
+        (user ? (
+          <section
+            id="my-addresses"
+            className="mt-5 scroll-mt-6 rounded-[1.75rem] bg-white/95 px-5 py-5 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066] sm:px-7"
+          >
+            <h2 className="flex flex-wrap items-center gap-2 text-base font-extrabold tracking-tight text-[#0a2a52] dark:text-white">
+              <Bookmark className="h-5 w-5 text-[#16a34a]" />
+              My Saved Addresses
+              <span className="rounded-full bg-[#eafaf0] px-2.5 py-0.5 text-xs font-extrabold text-[#12963c] ring-1 ring-[#bfe9cd] dark:bg-[#0e3524] dark:text-[#4ade80] dark:ring-[#1d5c3a]">
+                {saved.length}
+              </span>
+            </h2>
+            <p className="mt-1 text-sm text-[#5b7292] dark:text-[#9db8d4]">
+              Saved to <strong>{user.email}</strong> — only you can open these inboxes, on any
+              device. New addresses you open while logged in are saved automatically.
+            </p>
+            {saved.length === 0 ? (
+              <p className="mt-3 rounded-2xl bg-[#f2f8fe] px-4 py-3 text-sm font-semibold text-[#33567d] ring-1 ring-[#e3eefc] dark:bg-[#0e2a4a] dark:text-[#cfe4fb] dark:ring-[#1d4066]">
+                No saved addresses yet — the address above is being saved to your account now.
+              </p>
+            ) : (
+              <ul className="mt-3 divide-y divide-[#eef5fd] dark:divide-[#14304f]">
+                {saved.map((item) => {
+                  const isCurrent = item.address === address;
+                  const local = item.address.split("@")[0];
+                  return (
+                    <li
+                      key={item.address}
+                      className={cn(
+                        "flex flex-wrap items-center gap-2 py-2.5",
+                        isCurrent && "rounded-xl bg-[#eafaf0]/60 px-2 dark:bg-[#0e3524]/50",
+                      )}
+                    >
+                      <Lock className="h-4 w-4 shrink-0 text-[#16a34a]" aria-label="Private to your account" />
+                      <span className="min-w-40 flex-1">
+                        <span className="block break-all text-sm font-bold text-[#0a2a52] dark:text-white">
+                          {item.address}
+                          {isCurrent && (
+                            <span className="ml-2 rounded-full bg-[#16a34a] px-2 py-0.5 align-middle text-[11px] font-extrabold text-white">
+                              OPEN NOW
+                            </span>
+                          )}
+                        </span>
+                        <span className="block text-xs text-[#5b7292] dark:text-[#9db8d4]">
+                          Saved {new Date(item.createdAt).toLocaleDateString(undefined, {
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                          })}
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 gap-1.5">
+                        <button
+                          type="button"
+                          disabled={isCurrent}
+                          onClick={() => switchTo(local)}
+                          className="min-h-11 rounded-full bg-[#0b6ae0] px-3.5 py-2 text-xs font-bold text-white transition hover:brightness-105 disabled:opacity-40 sm:min-h-0"
+                        >
+                          Open
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void copyText(item.address)}
+                          className="grid min-h-11 w-11 place-items-center rounded-full text-[#0b6ae0] ring-1 ring-[#d5e5f6] transition hover:bg-[#eef5fd] dark:ring-[#1d4066] dark:hover:bg-[#123258] sm:min-h-0 sm:w-auto sm:px-3"
+                          aria-label={`Copy ${item.address}`}
+                        >
+                          <Copy className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={unsaveBusy === item.address}
+                          onClick={async () => {
+                            setUnsaveBusy(item.address);
+                            await unclaimAddress(item.address);
+                            setUnsaveBusy(null);
+                          }}
+                          className="grid min-h-11 w-11 place-items-center rounded-full text-[#f43f3f] ring-1 ring-[#f6d5d5] transition hover:bg-[#fff1f1] disabled:opacity-50 dark:ring-[#5c2a2a] dark:hover:bg-[#3a1620] sm:min-h-0 sm:w-auto sm:px-3"
+                          aria-label={`Remove ${item.address} from my account`}
+                          title="Unsave — the address becomes public again"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        ) : (
+          <section className="mt-5 flex flex-col gap-3 rounded-[1.75rem] bg-gradient-to-r from-[#e3f0fd] to-[#eafaf0] px-5 py-4 shadow-lg shadow-blue-900/5 ring-1 ring-white dark:from-[#123258] dark:to-[#0e3524] dark:ring-[#1d4066] sm:flex-row sm:flex-wrap sm:items-center sm:px-7">
+            <Lock className="h-8 w-8 shrink-0 text-[#16a34a]" />
+            <p className="min-w-0 flex-1 text-sm text-[#33567d] dark:text-[#cfe4fb] sm:min-w-52">
+              <strong className="text-[#0a2a52] dark:text-white">Keep this address yours.</strong>{" "}
+              Sign up free and every address you create is saved securely to your account — only
+              you can open its inbox, even after logging out and back in on another device.
+            </p>
+            <span className="flex gap-2">
+              <Link
+                to="/signup"
+                className="flex min-h-11 items-center rounded-full bg-gradient-to-b from-[#2bc45a] to-[#16a34a] px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-green-500/30 transition hover:brightness-105"
+              >
+                Sign Up Free
+              </Link>
+              <Link
+                to="/login"
+                className="flex min-h-11 items-center rounded-full px-4 py-2.5 text-sm font-bold text-[#0a2a52] ring-1 ring-[#c9def5] transition hover:bg-white/70 dark:text-white dark:ring-[#1d4066] dark:hover:bg-[#123258]"
+              >
+                Log in
+              </Link>
+            </span>
+          </section>
+        ))}
 
       {/* ── Inbox card ───────────────────────────────────────────── */}
       <section className="mt-5 overflow-hidden rounded-[1.75rem] bg-white/95 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066]">
@@ -410,7 +628,21 @@ export function TempMailApp({ routeName }: { routeName?: string }) {
           </div>
         </div>
 
-        {loading && messages.length === 0 ? (
+        {claimedByOther ? (
+          <div className="px-6 py-14 text-center">
+            <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#eafaf0] ring-1 ring-[#bfe9cd] dark:bg-[#0e3524] dark:ring-[#1d5c3a]">
+              <Lock className="h-8 w-8 text-[#16a34a]" />
+            </span>
+            <h3 className="mt-4 text-xl font-extrabold text-[#0a2a52] dark:text-white">
+              This address is private
+            </h3>
+            <p className="mx-auto mt-1 max-w-md text-[#5b7292] dark:text-[#9db8d4]">
+              <strong className="break-all">{address}</strong> is saved to an account, so only its
+              owner can read this inbox. Log in as the owner, or tap “Change Email” to use a
+              different address.
+            </p>
+          </div>
+        ) : loading && messages.length === 0 ? (
           <div className="px-6 py-16 text-center text-[#5b7292] dark:text-[#9db8d4]">
             <RefreshCw className="mx-auto h-8 w-8 animate-spin text-[#0b6ae0]" />
             <p className="mt-3 font-semibold">Loading your inbox…</p>
@@ -448,7 +680,7 @@ export function TempMailApp({ routeName }: { routeName?: string }) {
                         aria-label={`Select message: ${m.subject}`}
                         checked={checked.has(m.id)}
                         onChange={() => toggleCheck(m.id)}
-                        className="mt-2.5 h-4.5 w-4.5 shrink-0 accent-[#0b6ae0]"
+                        className="mt-2.5 h-5 w-5 shrink-0 accent-[#0b6ae0]"
                       />
                       <button
                         type="button"
@@ -657,7 +889,7 @@ export function TempMailApp({ routeName }: { routeName?: string }) {
           <div
             key={title}
             className={cn(
-              "flex flex-1 min-w-44 items-center gap-3",
+              "flex min-w-[150px] flex-1 items-center gap-3",
               i > 0 && "sm:border-l sm:border-[#e3eefc] sm:pl-5 dark:sm:border-[#1d4066]",
             )}
           >
@@ -668,7 +900,7 @@ export function TempMailApp({ routeName }: { routeName?: string }) {
             </div>
           </div>
         ))}
-        <div className="flex items-center gap-3 rounded-2xl bg-gradient-to-r from-[#eafaf0] to-[#e3f0fd] px-5 py-3 dark:from-[#0e3524] dark:to-[#123258]">
+        <div className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-[#eafaf0] to-[#e3f0fd] px-5 py-3 dark:from-[#0e3524] dark:to-[#123258] sm:w-auto sm:justify-start">
           <Zap className="h-8 w-8 text-[#f59e0b]" fill="#f59e0b" />
           <div>
             <p className="text-lg font-extrabold leading-tight">
@@ -687,7 +919,7 @@ export function TempMailApp({ routeName }: { routeName?: string }) {
       <Modal isOpen={changeOpen} onOpenChange={setChangeOpen}>
         <Modal.Backdrop>
           <Modal.Container placement="center">
-            <Modal.Dialog className="sm:max-w-[480px]">
+            <Modal.Dialog className="max-w-[calc(100vw-1.5rem)] sm:max-w-[480px]">
               <Modal.CloseTrigger />
               <Modal.Header>
                 <Modal.Heading>Change Email</Modal.Heading>
@@ -697,7 +929,10 @@ export function TempMailApp({ routeName }: { routeName?: string }) {
                   Type your own name, or shuffle a fresh one. The domain is always{" "}
                   <strong>@{PRIMARY_TEMPMAIL_DOMAIN}</strong>.
                 </p>
-                <div className="mt-4 flex items-stretch gap-2">
+                <p className="mt-4 flex items-center gap-1.5 text-sm font-bold text-[#33567d] dark:text-[#cfe4fb]">
+                  <PenLine className="h-4 w-4 text-[#0b6ae0]" /> Custom name
+                </p>
+                <div className="mt-1.5 flex items-stretch gap-2">
                   <Input
                     aria-label="Custom name"
                     value={customName}
@@ -707,32 +942,54 @@ export function TempMailApp({ routeName }: { routeName?: string }) {
                     }}
                     onKeyDown={(e) => e.key === "Enter" && applyCustomName()}
                     placeholder="yourname"
-                    className="flex-1"
+                    className="min-w-0 flex-1"
                   />
-                  <span className="flex items-center rounded-xl bg-[#eef5fd] px-3 text-sm font-bold text-[#33567d] ring-1 ring-[#d5e5f6] dark:bg-[#123258] dark:ring-[#1d4066]">
+                  <span className="flex shrink-0 items-center rounded-xl bg-[#eef5fd] px-2.5 text-[13px] font-bold text-[#33567d] ring-1 ring-[#d5e5f6] dark:bg-[#123258] dark:ring-[#1d4066] sm:px-3 sm:text-sm">
                     @{PRIMARY_TEMPMAIL_DOMAIN}
                   </span>
                 </div>
                 {customError && <p className="mt-2 text-sm font-semibold text-[#dc2626]">{customError}</p>}
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Button
-                    variant="secondary"
-                    onPress={() => {
+                <div className="mt-4 grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => {
                       setCustomName(generateUSAName());
                       setCustomError("");
                     }}
+                    className={optionCardClass}
                   >
-                    <Shuffle className="h-4 w-4" /> New USA name
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onPress={() => {
+                    <span className={optionTileClass}>
+                      <UsaFlagIcon />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-extrabold text-[#0a2a52] dark:text-white">
+                        New USA name
+                      </span>
+                      <span className="block text-xs text-[#5b7292] dark:text-[#9db8d4]">
+                        American-style username
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
                       setCustomName(generateLocalPart());
                       setCustomError("");
                     }}
+                    className={optionCardClass}
                   >
-                    <Shuffle className="h-4 w-4" /> New random code
-                  </Button>
+                    <span className={optionTileClass}>
+                      <Dices className="h-5.5 w-5.5 text-[#0b6ae0]" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-extrabold text-[#0a2a52] dark:text-white">
+                        New random code
+                      </span>
+                      <span className="block text-xs text-[#5b7292] dark:text-[#9db8d4]">
+                        Random letters &amp; numbers
+                      </span>
+                    </span>
+                  </button>
                 </div>
                 <p className="mt-4 flex items-start gap-1.5 text-xs text-muted-foreground">
                   <ChevronLeft className="hidden" />
@@ -755,7 +1012,7 @@ export function TempMailApp({ routeName }: { routeName?: string }) {
       <Modal isOpen={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
         <Modal.Backdrop>
           <Modal.Container placement="center">
-            <Modal.Dialog className="sm:max-w-[420px]">
+            <Modal.Dialog className="max-w-[calc(100vw-1.5rem)] sm:max-w-[420px]">
               <Modal.CloseTrigger />
               <Modal.Header>
                 <Modal.Heading>Delete this email address?</Modal.Heading>

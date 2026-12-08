@@ -1,6 +1,9 @@
-import { HelpCircle, Home, LayoutGrid, Mail, Moon, Sun } from "lucide-react";
+import {
+  HelpCircle, Home, LayoutGrid, Lock, LogIn, LogOut, Mail, Menu, Moon, Sun, UserPlus, X,
+} from "lucide-react";
 import * as React from "react";
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useNavigate } from "react-router";
+import { useAuth } from "~/components/auth";
 import { cn } from "~/lib/utils";
 
 /** Brand logo — blue envelope tile + "eSIMDealer.net" (blue + green). */
@@ -16,13 +19,13 @@ export function Logo({ compact = false }: { compact?: boolean }) {
         </span>
       </span>
       {!compact && (
-        <span className="leading-tight">
-          <span className="block text-[22px] font-extrabold tracking-tight">
+        <span className="min-w-0 leading-tight">
+          <span className="block whitespace-nowrap text-[19px] font-extrabold tracking-tight sm:text-[22px]">
             <span className="text-[#0b6ae0] dark:text-[#5ea9fb]">eSIM</span>
             <span className="text-[#16a34a]">Dealer</span>
             <span className="text-[#0b6ae0] dark:text-[#5ea9fb]">.net</span>
           </span>
-          <span className="block text-[12.5px] font-semibold text-[#33567d] dark:text-[#9db8d4]">
+          <span className="hidden text-[12.5px] font-semibold text-[#33567d] dark:text-[#9db8d4] min-[420px]:block">
             Temporary Email Service
           </span>
         </span>
@@ -93,36 +96,145 @@ const NAV = [
   { to: "/contact", label: "Contact", icon: Mail, end: false },
 ] as const;
 
-export function Header() {
-  return (
-    <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-5 sm:px-6">
-      <Logo />
-      <div className="flex items-center gap-3">
-        <nav
-          className="flex items-center gap-1 rounded-full bg-white/90 p-1.5 shadow-md shadow-blue-900/5 ring-1 ring-[#d5e5f6] dark:bg-[#0c2542] dark:ring-[#1d4066]"
-          aria-label="Main"
+/** Auth cluster for the desktop header + the mobile menu. */
+function AuthActions({ onNavigate, stacked = false }: { onNavigate?: () => void; stacked?: boolean }) {
+  const { user, loading, logout } = useAuth();
+  const navigate = useNavigate();
+
+  if (loading) {
+    return <span className="min-h-11 min-w-24" aria-hidden="true" />;
+  }
+
+  if (!user) {
+    return (
+      <div className={cn("flex items-center gap-2", stacked && "w-full flex-col items-stretch")}>
+        <Link
+          to="/login"
+          onClick={onNavigate}
+          className="flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-bold text-[#0a2a52] ring-1 ring-[#c9def5] transition hover:bg-[#eef5fd] dark:text-[#cfe4fb] dark:ring-[#1d4066] dark:hover:bg-[#123258]"
         >
-          {NAV.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                cn(
-                  "flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-bold transition sm:px-4",
-                  isActive
-                    ? "bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] text-white shadow-md shadow-blue-500/30"
-                    : "text-[#203d5f] hover:bg-[#eef5fd] hover:text-[#0b6ae0] dark:text-[#cfe4fb] dark:hover:bg-[#123258]",
-                )
-              }
-            >
-              <Icon className="h-4.5 w-4.5" />
-              <span className="hidden sm:inline">{label}</span>
-            </NavLink>
-          ))}
-        </nav>
-        <ThemeToggle />
+          <LogIn className="h-4 w-4" /> Log in
+        </Link>
+        <Link
+          to="/signup"
+          onClick={onNavigate}
+          className="flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-blue-500/30 transition hover:brightness-105"
+        >
+          <UserPlus className="h-4 w-4" /> Sign Up
+        </Link>
       </div>
+    );
+  }
+
+  const display = user.name?.trim() || user.email;
+  return (
+    <div className={cn("flex items-center gap-2", stacked && "w-full flex-col items-stretch")}>
+      <span
+        className={cn(
+          "flex min-h-11 min-w-0 items-center gap-2 rounded-full bg-[#eafaf0] px-3.5 py-2 text-sm font-bold text-[#0a2a52] ring-1 ring-[#bfe9cd] dark:bg-[#0e3524] dark:text-white dark:ring-[#1d5c3a]",
+          stacked && "justify-center",
+        )}
+        title={user.email}
+      >
+        <Lock className="h-4 w-4 shrink-0 text-[#16a34a]" />
+        <span className="max-w-44 truncate">{display}</span>
+      </span>
+      <Link
+        to="/#my-addresses"
+        onClick={onNavigate}
+        className="flex min-h-11 items-center justify-center rounded-full px-3.5 py-2.5 text-sm font-bold text-[#0a2a52] ring-1 ring-[#c9def5] transition hover:bg-[#eef5fd] dark:text-[#cfe4fb] dark:ring-[#1d4066] dark:hover:bg-[#123258]"
+      >
+        My Addresses
+      </Link>
+      <button
+        type="button"
+        onClick={() => {
+          onNavigate?.();
+          void logout().then(() => navigate("/"));
+        }}
+        className="flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3.5 py-2.5 text-sm font-bold text-[#b91c1c] ring-1 ring-[#f6d5d5] transition hover:bg-[#fff1f1] dark:text-[#fca5a5] dark:ring-[#5c2a2a] dark:hover:bg-[#3a1620]"
+      >
+        <LogOut className="h-4 w-4" /> Log out
+      </button>
+    </div>
+  );
+}
+
+export function Header() {
+  const [menuOpen, setMenuOpen] = React.useState(false);
+
+  return (
+    <header className="mx-auto w-full max-w-6xl px-4 pb-2 pt-5 sm:px-6">
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
+        <Logo />
+        <div className="flex items-center gap-2 sm:gap-3">
+          <nav
+            className="hidden items-center gap-1 rounded-full bg-white/90 p-1.5 shadow-md shadow-blue-900/5 ring-1 ring-[#d5e5f6] dark:bg-[#0c2542] dark:ring-[#1d4066] lg:flex"
+            aria-label="Main"
+          >
+            {NAV.map(({ to, label, icon: Icon, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  cn(
+                    "flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition",
+                    isActive
+                      ? "bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] text-white shadow-md shadow-blue-500/30"
+                      : "text-[#203d5f] hover:bg-[#eef5fd] hover:text-[#0b6ae0] dark:text-[#cfe4fb] dark:hover:bg-[#123258]",
+                  )
+                }
+              >
+                <Icon className="h-4.5 w-4.5" />
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="hidden lg:block">
+            <AuthActions />
+          </div>
+          <ThemeToggle />
+          <button
+            type="button"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/90 text-[#0a2a52] shadow-md shadow-blue-900/5 ring-1 ring-[#d5e5f6] transition hover:bg-[#eef5fd] dark:bg-[#0c2542] dark:text-white dark:ring-[#1d4066] lg:hidden"
+          >
+            {menuOpen ? <X className="h-5.5 w-5.5" /> : <Menu className="h-5.5 w-5.5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile menu — nav + auth actions */}
+      {menuOpen && (
+        <div className="mt-3 rounded-3xl bg-white/95 p-3 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066] lg:hidden">
+          <nav className="grid gap-1" aria-label="Mobile">
+            {NAV.map(({ to, label, icon: Icon, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                onClick={() => setMenuOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    "flex min-h-11 items-center gap-2.5 rounded-2xl px-4 py-2.5 font-bold transition",
+                    isActive
+                      ? "bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] text-white shadow-md shadow-blue-500/30"
+                      : "text-[#203d5f] hover:bg-[#eef5fd] hover:text-[#0b6ae0] dark:text-[#cfe4fb] dark:hover:bg-[#123258]",
+                  )
+                }
+              >
+                <Icon className="h-5 w-5" /> {label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="mt-3 border-t border-[#e3eefc] pt-3 dark:border-[#1d4066]">
+            <AuthActions stacked onNavigate={() => setMenuOpen(false)} />
+          </div>
+        </div>
+      )}
     </header>
   );
 }
