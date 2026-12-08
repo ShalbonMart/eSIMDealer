@@ -1,0 +1,69 @@
+import type { Route } from "./+types/blog";
+import { CalendarClock, Link2, ShieldCheck, Zap } from "lucide-react";
+
+export function meta({}: Route.MetaArgs) {
+  return [
+    { title: "Blog — eSIMDealer.net Temporary Email" },
+    {
+      name: "description",
+      content:
+        "Guides and tips about temporary email: how disposable inboxes work, staying private online, and getting verification codes safely.",
+    },
+  ];
+}
+
+const POSTS = [
+  {
+    icon: Zap,
+    title: "What is a temporary email address?",
+    date: "Getting started",
+    body: "A temporary (disposable) email address is a real inbox you can use instantly — no sign-up, no password. You get a fresh @esimdealer.net address the moment you open this site, receive mail in seconds, and the inbox deletes itself after 7 days. It is perfect for one-off sign-ups where you do not want to hand out your personal address.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Why use a disposable inbox for sign-ups?",
+    date: "Privacy",
+    body: "Every site you register on is another place your real email can leak, be sold, or be spammed from. Using a temporary address keeps your main inbox clean and your identity separate: if a service starts sending junk, you simply delete the address and generate a new one.",
+  },
+  {
+    icon: Link2,
+    title: "Save Link: your inbox, on any device",
+    date: "Feature guide",
+    body: "Your mail is stored by address, not by browser. Tap “Save Link” on the dashboard and keep the private link it copies — open it on any phone or computer and you will see the same inbox. You can also reopen an old inbox any time by typing its name into “Change Email”.",
+  },
+  {
+    icon: CalendarClock,
+    title: "Auto Delete in 7 Days — how it works",
+    date: "Privacy",
+    body: "Every inbox and its attachments are stored with a 7-day expiry. After 7 days the data is gone for good — there is no archive and no backup. If you need to keep something (a licence key, a receipt, a QR code), download or copy it before the week is up.",
+  },
+] as const;
+
+export default function BlogPage() {
+  return (
+    <div className="pb-6 pt-4">
+      <section className="rounded-[1.75rem] bg-white/95 p-6 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066] sm:p-8">
+        <h1 className="text-2xl font-extrabold tracking-tight text-[#0a2a52] dark:text-white">
+          Blog
+        </h1>
+        <p className="mt-1 text-[#5b7292] dark:text-[#9db8d4]">
+          Short guides about temporary email and staying private online.
+        </p>
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          {POSTS.map(({ icon: Icon, title, date, body }) => (
+            <article
+              key={title}
+              className="rounded-2xl bg-[#f2f8fe] p-5 ring-1 ring-[#e3eefc] dark:bg-[#0e2a4a] dark:ring-[#1d4066]"
+            >
+              <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-[#0b6ae0]">
+                <Icon className="h-4 w-4" /> {date}
+              </p>
+              <h2 className="mt-2 text-lg font-extrabold text-[#0a2a52] dark:text-white">{title}</h2>
+              <p className="mt-2 text-sm leading-relaxed text-[#33567d] dark:text-[#cfe4fb]">{body}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
