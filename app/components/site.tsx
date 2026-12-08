@@ -1,0 +1,147 @@
+import { HelpCircle, Home, LayoutGrid, Mail, Moon, Sun } from "lucide-react";
+import * as React from "react";
+import { Link, NavLink } from "react-router";
+import { cn } from "~/lib/utils";
+
+/** Brand logo — blue envelope tile + "eSIMDealer.net" (blue + green). */
+export function Logo({ compact = false }: { compact?: boolean }) {
+  return (
+    <Link to="/" className="flex items-center gap-2.5" aria-label="eSIMDealer.net — home">
+      <span className="relative grid h-11 w-12 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#2f8ff7] to-[#0b6ae0] shadow-md shadow-blue-500/30">
+        <Mail className="h-6 w-6 text-white" strokeWidth={2.4} />
+        <span className="absolute -left-1.5 top-1/2 flex -translate-y-1/2 flex-col gap-[3px]">
+          <span className="h-[3px] w-2 rounded-full bg-[#2f8ff7]" />
+          <span className="h-[3px] w-3 rounded-full bg-[#2f8ff7]" />
+          <span className="h-[3px] w-2 rounded-full bg-[#2f8ff7]" />
+        </span>
+      </span>
+      {!compact && (
+        <span className="leading-tight">
+          <span className="block text-[22px] font-extrabold tracking-tight">
+            <span className="text-[#0b6ae0] dark:text-[#5ea9fb]">eSIM</span>
+            <span className="text-[#16a34a]">Dealer</span>
+            <span className="text-[#0b6ae0] dark:text-[#5ea9fb]">.net</span>
+          </span>
+          <span className="block text-[12.5px] font-semibold text-[#33567d] dark:text-[#9db8d4]">
+            Temporary Email Service
+          </span>
+        </span>
+      )}
+    </Link>
+  );
+}
+
+/**
+ * Sun / moon theme toggle (reference style: one pill, two icons).
+ * Light is the default theme; the choice persists in localStorage and is
+ * applied by the inline theme script in root.tsx before first paint.
+ */
+export function ThemeToggle() {
+  const [theme, setTheme] = React.useState<"light" | "dark">("light");
+
+  React.useEffect(() => {
+    setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
+  }, []);
+
+  const apply = (next: "light" | "dark") => {
+    setTheme(next);
+    const el = document.documentElement;
+    el.classList.toggle("dark", next === "dark");
+    el.classList.toggle("light", next === "light");
+    el.setAttribute("data-theme", next);
+    try {
+      localStorage.setItem("esimdealer-theme", next);
+    } catch { /* ignore */ }
+  };
+
+  return (
+    <div
+      className="flex items-center gap-1 rounded-full bg-white/90 p-1.5 shadow-md shadow-blue-900/5 ring-1 ring-[#d5e5f6] dark:bg-[#0c2542] dark:ring-[#1d4066]"
+      role="group"
+      aria-label="Theme"
+    >
+      <button
+        type="button"
+        onClick={() => apply("light")}
+        aria-label="Light mode"
+        className={cn(
+          "grid h-8 w-9 place-items-center rounded-full transition",
+          theme === "light" ? "bg-amber-100 text-amber-500" : "text-[#5b7292] hover:text-amber-500",
+        )}
+      >
+        <Sun className="h-5 w-5" />
+      </button>
+      <button
+        type="button"
+        onClick={() => apply("dark")}
+        aria-label="Dark mode"
+        className={cn(
+          "grid h-8 w-9 place-items-center rounded-full transition",
+          theme === "dark" ? "bg-[#123258] text-[#bcd8fb]" : "text-[#33567d] hover:text-[#0b6ae0]",
+        )}
+      >
+        <Moon className="h-5 w-5" />
+      </button>
+    </div>
+  );
+}
+
+const NAV = [
+  { to: "/", label: "Home", icon: Home, end: true },
+  { to: "/blog", label: "Blog", icon: LayoutGrid, end: false },
+  { to: "/faq", label: "FAQ", icon: HelpCircle, end: false },
+  { to: "/contact", label: "Contact", icon: Mail, end: false },
+] as const;
+
+export function Header() {
+  return (
+    <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-5 sm:px-6">
+      <Logo />
+      <div className="flex items-center gap-3">
+        <nav
+          className="flex items-center gap-1 rounded-full bg-white/90 p-1.5 shadow-md shadow-blue-900/5 ring-1 ring-[#d5e5f6] dark:bg-[#0c2542] dark:ring-[#1d4066]"
+          aria-label="Main"
+        >
+          {NAV.map(({ to, label, icon: Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                cn(
+                  "flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-bold transition sm:px-4",
+                  isActive
+                    ? "bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] text-white shadow-md shadow-blue-500/30"
+                    : "text-[#203d5f] hover:bg-[#eef5fd] hover:text-[#0b6ae0] dark:text-[#cfe4fb] dark:hover:bg-[#123258]",
+                )
+              }
+            >
+              <Icon className="h-4.5 w-4.5" />
+              <span className="hidden sm:inline">{label}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <ThemeToggle />
+      </div>
+    </header>
+  );
+}
+
+export function Footer() {
+  return (
+    <footer className="mx-auto w-full max-w-6xl px-4 pb-8 pt-2 text-center sm:px-6">
+      <p className="text-sm font-semibold text-[#33567d] dark:text-[#9db8d4]">
+        <span className="font-extrabold">
+          <span className="text-[#0b6ae0] dark:text-[#5ea9fb]">eSIM</span>
+          <span className="text-[#16a34a]">Dealer</span>
+          <span className="text-[#0b6ae0] dark:text-[#5ea9fb]">.net</span>
+        </span>{" "}
+        — Fast • Secure • Reliable
+      </p>
+      <p className="mt-1 text-xs text-[#5b7292] dark:text-[#7d9cbd]">
+        Free temporary email for sign-ups and verification codes. Inboxes auto-delete after 7 days. ©{" "}
+        {new Date().getFullYear()} eSIMDealer.net
+      </p>
+    </footer>
+  );
+}
