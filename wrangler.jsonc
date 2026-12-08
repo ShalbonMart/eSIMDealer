@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "esimdealer-net",
+  "main": "./workers/app.ts",
+  "compatibility_date": "2025-07-08",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  // ── Tempmail storage ──────────────────────────────────────────────────
+  // MAIL_KV holds incoming tempmail messages (key: inbox:<address>) and
+  // attachment bytes (key: att:<address>:<messageId>:<index>).
+  //
+  // KV namespace esimdealer-net-mail (created in Cloudflare 2026-12-09)
+  // — id below is the real one. Do NOT reuse the MamunEsim KV id.
+  //
+  // This is a separate site with separate storage.
+  "kv_namespaces": [
+    {
+      "binding": "MAIL_KV",
+      "id": "a78cc83a458748a5b3ed236e895ebab6"
+    }
+  ]
+  // Custom domain esimdealer.net is connected in the Cloudflare dashboard
+  // to this Worker (esimdealer-net).
+  // Email Routing for @esimdealer.net is dashboard-only:
+  // esimdealer.net -> Email -> Email Routing -> catch-all -> Send to a
+  // Worker -> esimdealer-net.
+}
