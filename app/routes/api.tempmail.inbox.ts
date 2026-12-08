@@ -7,6 +7,7 @@ import {
   readInbox,
 } from "~/lib/mail-store";
 import type { InboxResponse, StoredMessage, TempMessage } from "~/lib/tempmail";
+import { canAccessAddress } from "~/lib/auth";
 
 /**
  * GET /api/tempmail/inbox?address=<local>@<any configured tempmail domain>
@@ -80,6 +81,23 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       { address: "", messages: [], updatedAt, error: "invalid address" },
       { status: 400, ...noStore },
     );
+  }
+
+  // v3 security rule: an address claimed by an account is owner-only.
+  {
+    const env = context.get(workerEnvContext);
+    if (!(await canAccessAddress(request, env, address))) {
+      return Response.json(
+        {
+          address,
+          messages: [],
+          updatedAt,
+          error: "This address is saved to an account. Log in as its owner to read it.",
+          claimed: true,
+        },
+        { status: 403, ...noStore },
+      );
+    }
   }
 
   let messages: StoredMessage[] = [];
@@ -159,6 +177,25 @@ export async function action({ request, context }: Route.ActionArgs) {
       { address: "", deleted: false, count: 0, messages: [], updatedAt, error: "invalid address" },
       { status: 400, ...noStore },
     );
+  }
+
+  // v3 security rule: claimed addresses can only be modified by their owner.
+  {
+    const env = context.get(workerEnvContext);
+    if (!(await canAccessAddress(request, env, address))) {
+      return Response.json(
+        {
+          address,
+          deleted: false,
+          count: 0,
+          messages: [],
+          updatedAt,
+          error: "This address is saved to an account. Log in as its owner to change it.",
+          claimed: true,
+        },
+        { status: 403, ...noStore },
+      );
+    }
   }
   if (!id) {
     return Response.json(

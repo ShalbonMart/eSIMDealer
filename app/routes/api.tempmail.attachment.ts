@@ -1,6 +1,7 @@
 import type { Route } from "./+types/api.tempmail.attachment";
 import { workerEnvContext } from "~/lib/cloudflare-env";
 import { normalizeAddress, readAttachment } from "~/lib/mail-store";
+import { canAccessAddress } from "~/lib/auth";
 
 /**
  * GET /api/tempmail/attachment?address=<addr>&id=<message id>&index=<n>
@@ -58,6 +59,17 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       { error: "invalid parameters" },
       { status: 400, headers: { ...noStore } },
     );
+  }
+
+  // v3 security rule: attachments of a claimed address are owner-only too.
+  {
+    const env = context.get(workerEnvContext);
+    if (!(await canAccessAddress(request, env, address))) {
+      return Response.json(
+        { error: "This address is saved to an account. Log in as its owner to access it." },
+        { status: 403, headers: { ...noStore } },
+      );
+    }
   }
 
   let attachment: Awaited<ReturnType<typeof readAttachment>> = null;

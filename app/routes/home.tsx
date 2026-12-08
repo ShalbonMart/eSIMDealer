@@ -1,5 +1,20 @@
+import { data } from "react-router";
 import type { Route } from "./+types/home";
 import { TempMailApp } from "~/components/tempmail";
+import { resolveInitialLocalPart } from "~/lib/current-address";
+
+/**
+ * Restore the visitor's current address from the `esd_current_address`
+ * cookie (server-side, so SSR + hydration agree and a refresh keeps the
+ * SAME address). First visit: generate one and Set-Cookie it.
+ */
+export async function loader({ request }: Route.LoaderArgs) {
+  const { localPart, setCookie } = resolveInitialLocalPart(request);
+  if (setCookie) {
+    return data({ initialLocalPart: localPart }, { headers: { "Set-Cookie": setCookie } });
+  }
+  return { initialLocalPart: localPart };
+}
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -12,6 +27,6 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-export default function HomePage() {
-  return <TempMailApp />;
+export default function HomePage({ loaderData }: Route.ComponentProps) {
+  return <TempMailApp initialLocalPart={loaderData?.initialLocalPart} />;
 }
