@@ -1,0 +1,137 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+/* eSIMDealer.net design tokens (Tailwind v4 + HeroUI v3 semantic vars).
+   Light is the DEFAULT theme (matching the design reference); the dark
+   theme is applied with the `dark` class + data-theme="dark" on <html>
+   by the theme toggle in the header. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --font-sans: "Inter", ui-sans-system, system-ui, sans-serif;
+}
+
+/* Light theme (default) — light-blue / white / navy from the reference */
+:root,
+:root.light {
+  --background: #e9f3fe;
+  --foreground: #0a2a52;
+  --card: #ffffff;
+  --card-foreground: #0a2a52;
+  --primary: #0b6ae0;
+  --primary-foreground: #ffffff;
+  --secondary: #dcecfb;
+  --secondary-foreground: #0a2a52;
+  --muted: #eef5fd;
+  --muted-foreground: #5b7292;
+  --border: #d5e5f6;
+  --ring: #1b7ef5;
+
+  --accent: #0b6ae0;
+  --accent-foreground: #ffffff;
+  --accent-hover: #095bbd;
+  --accent-soft: rgb(27 126 245 / 0.12);
+  --accent-soft-foreground: #0b6ae0;
+  --surface: #ffffff;
+  --surface-foreground: #0a2a52;
+  --surface-secondary: #f2f8fe;
+  --surface-secondary-foreground: #0a2a52;
+  --surface-tertiary: #e6f1fd;
+  --surface-tertiary-foreground: #0a2a52;
+  --surface-hover: #eef5fd;
+  --overlay: #ffffff;
+  --overlay-foreground: #0a2a52;
+  --field-background: #ffffff;
+  --field-foreground: #0a2a52;
+  --field-placeholder: #7d93af;
+  --field-border: #c9def5;
+  --field-border-hover: #a9cbf2;
+  --field-border-focus: #1b7ef5;
+  --default: #e6f1fd;
+  --default-foreground: #0a2a52;
+  --default-hover: #d8e9fc;
+  --separator: #d5e5f6;
+  --focus: #1b7ef5;
+  color-scheme: light;
+}
+
+/* Dark theme */
+:root.dark {
+  --background: #06182e;
+  --foreground: #eaf4ff;
+  --card: #0c2542;
+  --card-foreground: #eaf4ff;
+  --primary: #2f8ff7;
+  --primary-foreground: #ffffff;
+  --secondary: #123258;
+  --secondary-foreground: #eaf4ff;
+  --muted: #0e2a4a;
+  --muted-foreground: #9db8d4;
+  --border: #1d4066;
+  --ring: #2f8ff7;
+
+  --accent: #2f8ff7;
+  --accent-foreground: #ffffff;
+  --accent-hover: #1b7ef5;
+  --accent-soft: rgb(47 143 247 / 0.18);
+  --accent-soft-foreground: #7db9fb;
+  --surface: #0c2542;
+  --surface-foreground: #eaf4ff;
+  --surface-secondary: #0e2a4a;
+  --surface-secondary-foreground: #eaf4ff;
+  --surface-tertiary: #123258;
+  --surface-tertiary-foreground: #eaf4ff;
+  --surface-hover: #10304f;
+  --overlay: #0c2542;
+  --overlay-foreground: #eaf4ff;
+  --field-background: #0a2038;
+  --field-foreground: #eaf4ff;
+  --field-placeholder: #7d9cbd;
+  --field-border: #1d4066;
+  --field-border-hover: #2a5480;
+  --field-border-focus: #2f8ff7;
+  --default: #123258;
+  --default-foreground: #eaf4ff;
+  --default-hover: #173d68;
+  --separator: #1d4066;
+  --focus: #2f8ff7;
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  /* Light-blue gradient wave background (reference). The layered radial
+     gradients suggest the soft waves at the corners; in dark mode the
+     same shapes use deep-navy tints via the .dark overrides below. */
+  background-color: var(--background);
+  background-image:
+    radial-gradient(60rem 30rem at 110% -10%, rgb(94 234 212 / 0.25), transparent 60%),
+    radial-gradient(50rem 26rem at -10% 110%, rgb(27 126 245 / 0.18), transparent 60%),
+    linear-gradient(160deg, #f4faff 0%, #e3f0fd 45%, #d8ebfc 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+:root.dark body {
+  background-image:
+    radial-gradient(60rem 30rem at 110% -10%, rgb(20 120 90 / 0.22), transparent 60%),
+    radial-gradient(50rem 26rem at -10% 110%, rgb(27 126 245 / 0.16), transparent 60%),
+    linear-gradient(160deg, #0a2038 0%, #071a30 45%, #051527 100%);
+}
