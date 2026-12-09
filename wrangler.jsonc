@@ -43,7 +43,17 @@
     {
       "name": "EMAIL"
     }
-  ]
+  ],
+  // ── Google sign-in (v18) ────────────────────────────────────────────
+  // GOOGLE_CLIENT_ID is a public OAuth identifier (it appears in the
+  // Google authorization URL), so it lives here in the repo config:
+  // plain-text variables set only in the dashboard are wiped by
+  // `wrangler deploy` on Git builds, while vars in this file are
+  // applied on every deploy. GOOGLE_CLIENT_SECRET stays a dashboard
+  // Secret only and is never committed to git.
+  "vars": {
+    "GOOGLE_CLIENT_ID": "1090536483030-dllnv484tlstfihs7cd32q0b3qn5len0.apps.googleusercontent.com"
+  }
   // Custom domain esimdealer.net is connected in the Cloudflare dashboard
   // to this Worker (esimdealer-net).
   // Email Routing for @esimdealer.net is dashboard-only:
