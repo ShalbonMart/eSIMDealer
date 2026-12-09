@@ -85,8 +85,8 @@ Worker deploy, custom domains, Email Routing catch-all → Worker).
 
 ## Notes
 
-- Inboxes + attachments auto-delete after **7 days** (KV TTL 604800s,
-  set in `app/lib/mail-store.ts` — matches the "Auto Delete: 7 Days" badge).
+- Mail + attachments stay in KV until the user deletes them — no auto-delete
+  (v4 removed the old 7-day KV TTL; mail stored before v4 keeps its old expiry).
 - If mail doesn't arrive: Dashboard → Email Routing → **Activity log**
   first (did the mail reach Cloudflare?), then Workers & Pages →
   `esimdealer-net` → **Logs** and look for `[tempmail]` lines.

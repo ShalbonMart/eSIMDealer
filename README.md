@@ -20,7 +20,7 @@ eSIMDealer dashboard design (light-blue gradient, blue+green branding).
 | Components | HeroUI v3 (`@heroui/react` + `@heroui/styles`) — Modal, Input, Button, Accordion |
 | Icons | lucide-react |
 | Mail parsing | postal-mime (in the Worker's `email()` handler) |
-| Storage | Cloudflare Workers KV (`MAIL_KV`), 7-day TTL |
+| Storage | Cloudflare Workers KV (`MAIL_KV`) — no expiry, mail stays until deleted |
 | Deploy target | Cloudflare Workers (`@cloudflare/vite-plugin` + wrangler) |
 
 Adapted from the proven MamunEsim tempmail codebase — tempmail parts only.
@@ -56,10 +56,10 @@ Adapted from the proven MamunEsim tempmail codebase — tempmail parts only.
   stored in `MAIL_KV` under `inbox:<address>` (newest first, max 50);
   attachment bytes under `att:<address>:<messageId>:<index>`
   (≤8 MB each, ≤12 MB/message, max 10).
-- **Auto-delete: 7 days.** Every KV write carries `expirationTtl: 604800`
-  (`INBOX_TTL_SECONDS` in `app/lib/mail-store.ts`) — this matches the
-  “Auto Delete: 7 Days” badge in the design. (The MamunEsim source had no
-  expiry; the TTL was added for this site.)
+- **No auto-delete.** Mail stays in KV until the user deletes it — no
+  `expirationTtl` on any KV write (`app/lib/mail-store.ts`). (v4, 2026-12-09:
+  the 7-day auto-delete was removed; mail stored before v4 keeps the expiry
+  it was written with.)
 - Dark mode works via the sun/moon toggle in the header (light is the
   default, per the design); the choice persists in localStorage.
 
@@ -68,16 +68,18 @@ Adapted from the proven MamunEsim tempmail codebase — tempmail parts only.
 ```
 app/
   routes.ts                     # route config
-  routes/home.tsx               # /  (tempmail dashboard)
+  routes/home.tsx               # /  (tempmail dashboard + below-dashboard sections)
   routes/inbox.tsx              # /i/:token private link
   routes/blog.tsx  faq.tsx  contact.tsx
   routes/api.tempmail.inbox.ts  # inbox JSON API
   routes/api.tempmail.attachment.ts
   components/site.tsx           # Logo, Header (nav + theme toggle), Footer
   components/tempmail.tsx       # the tempmail dashboard app
+  components/mascot.tsx         # Milo, the envelope mascot (empty-inbox state)
+  components/home-sections.tsx  # How-it-works + inbox-ready sections (homepage)
   lib/domains.ts                # tempmail domains — SINGLE SOURCE OF TRUTH
   lib/tempmail.ts               # address gen, private links, recents, types
-  lib/mail-store.ts             # KV storage format + 7-day TTL
+  lib/mail-store.ts             # KV storage format (no expiry)
   lib/cloudflare-env.ts         # Worker env bindings (MAIL_KV) + RR context
 workers/app.ts                  # Worker entry: SSR fetch + email handler
 workers/email.ts                # Email Routing handler (postal-mime → KV)
