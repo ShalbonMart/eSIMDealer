@@ -5,6 +5,7 @@ import {
   deleteFromInbox,
   normalizeAddress,
   readInbox,
+  rewriteInlineReferences,
 } from "~/lib/mail-store";
 import type { InboxResponse, StoredMessage, TempMessage } from "~/lib/tempmail";
 import { canAccessAddress } from "~/lib/auth";
@@ -58,7 +59,12 @@ function toFull(m: StoredMessage, address: string): TempMessage {
   return {
     ...toSummary(m),
     body: m.text,
-    html: m.html,
+    // Re-run the inline-image rewrite at read time: mail stored before a
+    // rewrite improvement (e.g. bare-filename QR references) gets fixed
+    // here even though its stored HTML predates the fix. Idempotent.
+    html: m.html
+      ? rewriteInlineReferences(m.html, address, m.id, m.attachments ?? [])
+      : m.html,
     // Every attachment carries a ready URL for the attachment endpoint;
     // entries that were too large to store get an empty URL (the UI
     // renders them as unavailable from their `stored` flag).
