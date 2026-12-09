@@ -88,6 +88,22 @@ export function rewriteInlineReferences(
       );
     }
   });
+  return stripBrokenImages(out);
+}
+
+/**
+ * Remove placeholder <img> tags that carry no image at all — no src, or
+ * an empty src. Some senders (eSIM delivery templates are the classic
+ * case) merge the QR image only into an attached PDF and leave a src-less
+ * <img alt="QR CODE"> placeholder in the body; every client renders that
+ * as a broken-image icon. Dropping the tag (and a wrapping anchor left
+ * empty by it) keeps the body clean; the real file stays available in
+ * the attachments. Legit images always carry a src, so they are safe.
+ */
+export function stripBrokenImages(html: string): string {
+  let out = html.replace(/<img\b[^>]*\bsrc\s*=\s*(""|'')[^>]*>/gi, "");
+  out = out.replace(/<img\b(?![^>]*\bsrc\s*=)[^>]*>/gi, "");
+  out = out.replace(/<a\b[^>]*>\s*<\/a>/gi, "");
   return out;
 }
 
