@@ -1,5 +1,6 @@
 import type { Route } from "./+types/signup";
 import { AuthForm } from "~/components/auth";
+import { workerEnvContext } from "~/lib/cloudflare-env";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -12,6 +13,12 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-export default function SignupPage() {
-  return <AuthForm mode="signup" />;
+/** The Google button renders only when Google sign-in is configured. */
+export async function loader({ context }: Route.LoaderArgs) {
+  const env = context.get(workerEnvContext);
+  return { googleEnabled: Boolean(env?.GOOGLE_CLIENT_ID) };
+}
+
+export default function SignupPage({ loaderData }: Route.ComponentProps) {
+  return <AuthForm mode="signup" googleEnabled={loaderData?.googleEnabled} />;
 }
