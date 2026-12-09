@@ -142,3 +142,21 @@ body {
     radial-gradient(50rem 26rem at -10% 110%, rgb(27 126 245 / 0.16), transparent 60%),
     linear-gradient(160deg, #0a2038 0%, #071a30 45%, #051527 100%);
 }
+
+/* Milo mascot animations (v5) — gentle only; fully disabled under
+   prefers-reduced-motion. */
+@keyframes mascot-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes mascot-wave {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-16deg); }
+}
+@keyframes mascot-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [style*="mascot-"] { animation: none !important; }
+}

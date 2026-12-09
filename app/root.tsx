@@ -19,6 +19,32 @@ export const links: Route.LinksFunction = () => [
     href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap",
   },
   { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+  { rel: "icon", type: "image/png", sizes: "192x192", href: "/icon-192.png" },
+  { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
+];
+
+const OG_TITLE = "eSIMDealer.net — Free Temporary Email, No Sign-Up";
+const OG_DESC =
+  "Get a free temporary email address instantly — no sign-up. Receive OTPs, verification codes and emails in a private disposable inbox.";
+const OG_SHORT = "Instant disposable inbox for OTPs & verifications. Private, secure — and always free.";
+
+export const meta: Route.MetaFunction = () => [
+  { title: OG_TITLE },
+  { name: "description", content: OG_DESC },
+  { name: "theme-color", content: "#1b7ef5" },
+  { property: "og:type", content: "website" },
+  { property: "og:site_name", content: "eSIMDealer.net" },
+  { property: "og:title", content: OG_TITLE },
+  { property: "og:description", content: OG_SHORT },
+  { property: "og:url", content: "https://esimdealer.net/" },
+  { property: "og:image", content: "https://esimdealer.net/og-banner.png" },
+  { property: "og:image:width", content: "1200" },
+  { property: "og:image:height", content: "630" },
+  { property: "og:image:alt", content: "eSIMDealer.net — Free Temporary Email, No Sign-Up Needed" },
+  { name: "twitter:card", content: "summary_large_image" },
+  { name: "twitter:title", content: OG_TITLE },
+  { name: "twitter:description", content: OG_SHORT },
+  { name: "twitter:image", content: "https://esimdealer.net/og-banner.png" },
 ];
 
 /* HeroUI v3 theming is CSS-driven: it reads the `dark`/`light` class and
