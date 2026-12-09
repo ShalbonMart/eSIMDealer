@@ -2,9 +2,11 @@ import type { Route } from "./+types/api.addresses";
 import { workerEnvContext, type WorkerEnv } from "~/lib/cloudflare-env";
 import {
   claimAddress,
+  getAddressOwner,
   getCurrentUser,
   listSavedAddresses,
   readJsonBody,
+  setPublicAccess,
   stringField,
   unclaimAddress,
   type AuthUser,
@@ -69,6 +71,21 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   try {
     if (request.method === "POST") {
+      // v20: { address, public: true|false } flips the Public Access
+      // toggle for one of my addresses instead of claiming.
+      if (typeof body["public"] === "boolean") {
+        const owner = await getAddressOwner(env.DB, address);
+        if (owner && owner !== user.id) {
+          return jsonError("This address is saved to another account.", 403);
+        }
+        if (!owner) await claimAddress(env.DB, user.id, address);
+        await setPublicAccess(env.DB, user.id, address, body["public"]);
+        const addresses = await listSavedAddresses(env.DB, user.id);
+        return Response.json(
+          { ok: true, public: body["public"], addresses },
+          { headers: { ...noStore } },
+        );
+      }
       const result = await claimAddress(env.DB, user.id, address);
       if (result === "claimed-by-other") {
         return jsonError(

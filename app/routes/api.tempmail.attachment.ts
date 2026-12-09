@@ -62,9 +62,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   }
 
   // v3 security rule: attachments of a claimed address are owner-only too.
+  // v20: a valid share-access key (?k=) grants read access, same as inbox.
   {
     const env = context.get(workerEnvContext);
-    if (!(await canAccessAddress(request, env, address))) {
+    if (!(await canAccessAddress(request, env, address, url.searchParams.get("k")))) {
       return Response.json(
         { error: "This address is saved to an account. Log in as its owner to access it." },
         { status: 403, headers: { ...noStore } },

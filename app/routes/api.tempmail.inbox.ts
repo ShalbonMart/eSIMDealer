@@ -8,7 +8,7 @@ import {
   rewriteInlineReferences,
 } from "~/lib/mail-store";
 import type { InboxResponse, StoredMessage, TempMessage } from "~/lib/tempmail";
-import { canAccessAddress } from "~/lib/auth";
+import { canAccessAddress, canModifyAddress } from "~/lib/auth";
 
 /**
  * GET /api/tempmail/inbox?address=<local>@<any configured tempmail domain>
@@ -55,22 +55,32 @@ function toSummary(m: StoredMessage): TempMessage {
   };
 }
 
-function toFull(m: StoredMessage, address: string): TempMessage {
+function toFull(m: StoredMessage, address: string, shareKey?: string | null): TempMessage {
+  const keySuffix = shareKey ? `&k=${encodeURIComponent(shareKey)}` : "";
+  let html = m.html
+    ? rewriteInlineReferences(m.html, address, m.id, m.attachments ?? [])
+    : m.html;
+  // v20: when this read is authorised by a share-access link, the
+  // attachment URLs inside the HTML (rewritten at intake, without any
+  // key) need the key too, or inline images would 403 for link holders.
+  if (html && shareKey) {
+    html = html.replace(/(\/api\/tempmail\/attachment\?[^"'\s<]+)/g, (u) =>
+      u.includes("&amp;") ? `${u}&amp;k=${encodeURIComponent(shareKey)}` : `${u}${keySuffix}`,
+    );
+  }
   return {
     ...toSummary(m),
     body: m.text,
     // Re-run the inline-image rewrite at read time: mail stored before a
     // rewrite improvement (e.g. bare-filename QR references) gets fixed
     // here even though its stored HTML predates the fix. Idempotent.
-    html: m.html
-      ? rewriteInlineReferences(m.html, address, m.id, m.attachments ?? [])
-      : m.html,
+    html,
     // Every attachment carries a ready URL for the attachment endpoint;
     // entries that were too large to store get an empty URL (the UI
     // renders them as unavailable from their `stored` flag).
     attachments: (m.attachments ?? []).map((meta, index) => ({
       ...meta,
-      url: meta.stored ? attachmentUrlFor(address, m.id, index) : "",
+      url: meta.stored ? attachmentUrlFor(address, m.id, index) + keySuffix : "",
     })),
   };
 }
@@ -90,9 +100,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   }
 
   // v3 security rule: an address claimed by an account is owner-only.
+  // v20: a valid share-access key (?k=) also grants READ access here;
+  // the DELETE action below deliberately never passes a key.
+  const shareKey = url.searchParams.get("k");
   {
     const env = context.get(workerEnvContext);
-    if (!(await canAccessAddress(request, env, address))) {
+    if (!(await canAccessAddress(request, env, address, shareKey))) {
       return Response.json(
         {
           address,
@@ -126,7 +139,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         { status: 404, ...noStore },
       );
     }
-    return Response.json({ address, message: toFull(found, address), updatedAt }, noStore);
+    return Response.json({ address, message: toFull(found, address, shareKey), updatedAt }, noStore);
   }
 
   const body: InboxResponse = {
@@ -186,9 +199,11 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
 
   // v3 security rule: claimed addresses can only be modified by their owner.
+  // v20: Public Access / share links are read-only — writes always use
+  // the owner-only rule, never the read rule.
   {
     const env = context.get(workerEnvContext);
-    if (!(await canAccessAddress(request, env, address))) {
+    if (!(await canModifyAddress(request, env, address))) {
       return Response.json(
         {
           address,
