@@ -712,28 +712,29 @@ export function TempMailApp({
 
       {/* ── Inbox card ───────────────────────────────────────────── */}
       <section id="esd-inbox" className="mt-5 scroll-mt-4 overflow-hidden rounded-[1.75rem] bg-white/95 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e3eefc] px-5 py-4 dark:border-[#1d4066] sm:px-7">
-          <h2 className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-[#0a2a52] dark:text-white">
-            <Mail className="h-5.5 w-5.5 text-[#33567d] dark:text-[#9db8d4]" />
-            INBOX ({messages.length})
+        <div className="flex flex-nowrap items-center gap-2 border-b border-[#e3eefc] px-4 py-3.5 dark:border-[#1d4066] sm:px-7 sm:py-4">
+          <h2 className="flex min-w-0 items-center gap-2 whitespace-nowrap text-[15px] font-extrabold tracking-tight text-[#0a2a52] dark:text-white sm:text-lg">
+            <Mail className="h-5 w-5 shrink-0 text-[#33567d] dark:text-[#9db8d4] sm:h-5.5 sm:w-5.5" />
+            <span className="truncate">INBOX ({messages.length})</span>
             <button
               type="button"
               onClick={() => void fetchList(address)}
               aria-label="Refresh inbox"
-              className="grid h-8 w-8 place-items-center rounded-full text-[#5b7292] transition hover:bg-[#eef5fd] hover:text-[#0b6ae0] dark:hover:bg-[#123258]"
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[#5b7292] transition hover:bg-[#eef5fd] hover:text-[#0b6ae0] dark:hover:bg-[#123258]"
             >
               <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
             </button>
           </h2>
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             {unreadCount > 0 && (
-              <span className="flex items-center gap-1.5 rounded-full bg-[#e9f3fe] px-3 py-1.5 text-xs font-extrabold text-[#0b6ae0] ring-1 ring-[#d5e5f6] dark:bg-[#123258] dark:text-[#5ea9fb] dark:ring-[#1d4066]">
-                <span className="h-2 w-2 rounded-full bg-[#0b6ae0] dark:bg-[#5ea9fb]" />
+              <span className="flex items-center gap-1 whitespace-nowrap rounded-full bg-[#e9f3fe] px-2 py-1 text-[11px] font-extrabold text-[#0b6ae0] ring-1 ring-[#d5e5f6] dark:bg-[#123258] dark:text-[#5ea9fb] dark:ring-[#1d4066]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#0b6ae0] dark:bg-[#5ea9fb]" />
                 {unreadCount} unread
               </span>
             )}
             {/* Mobile: while a message is open, Back lives here in the
-                header's free right-hand space instead of inside the reader. */}
+                header as a small icon-only button (owner's request) —
+                everything stays on ONE line. */}
             {selectedId !== null && (
               <button
                 type="button"
@@ -741,9 +742,11 @@ export function TempMailApp({
                   setSelectedId(null);
                   setFullMessage(null);
                 }}
-                className="flex min-h-9 items-center gap-0.5 rounded-full px-3 py-1.5 text-[13px] font-bold text-[#0b6ae0] ring-1 ring-[#d5e5f6] transition hover:bg-[#eef5fd] dark:ring-[#1d4066] dark:hover:bg-[#123258] lg:hidden"
+                aria-label="Back to inbox"
+                title="Back to inbox"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#0b6ae0] ring-1 ring-[#d5e5f6] transition hover:bg-[#eef5fd] dark:ring-[#1d4066] dark:hover:bg-[#123258] lg:hidden"
               >
-                <ChevronLeft className="h-4 w-4" /> Back to inbox
+                <ChevronLeft className="h-5 w-5" />
               </button>
             )}
           </div>
