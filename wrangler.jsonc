@@ -33,6 +33,16 @@
       "database_id": "1e3c2caf-a757-4cce-86a8-6a896d678309",
       "migrations_dir": "migrations"
     }
+  ],
+  // ── Outbound email (v18) ────────────────────────────────────────────
+  // send_email binding EMAIL — used ONLY to send password-reset mail
+  // from noreply@esimdealer.net (app/lib/mailer.ts). Email Sending
+  // must be enabled for the domain in the Cloudflare dashboard or
+  // sends fail (the forgot-password flow still answers generically).
+  "send_email": [
+    {
+      "name": "EMAIL"
+    }
   ]
   // Custom domain esimdealer.net is connected in the Cloudflare dashboard
   // to this Worker (esimdealer-net).
