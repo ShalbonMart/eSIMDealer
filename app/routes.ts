@@ -22,4 +22,5 @@ export default [
   route("api/auth/google", "routes/api.auth.google.ts"),
   route("api/auth/google/callback", "routes/api.auth.google.callback.ts"),
   route("api/addresses", "routes/api.addresses.ts"),
+  route("api/addresses/share", "routes/api.addresses.share.ts"),
 ] satisfies RouteConfig;
