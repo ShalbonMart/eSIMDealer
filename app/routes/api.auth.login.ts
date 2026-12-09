@@ -37,7 +37,14 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   try {
     const row = await findUserByEmail(env.DB, email);
-    if (!row || !(await verifyPassword(password, row.password_hash, row.salt))) {
+    // Google-only accounts have no password (null hash/salt) — they get
+    // the same generic error as a wrong password, never a crash.
+    if (
+      !row ||
+      !row.password_hash ||
+      !row.salt ||
+      !(await verifyPassword(password, row.password_hash, row.salt))
+    ) {
       return jsonError("Invalid email or password.", 401);
     }
     const user = { id: row.id, email: row.email, name: row.name };
