@@ -166,7 +166,16 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         return;
       }
       await refresh();
-      navigate("/", { replace: true });
+      // Honour ?next=/i/<address> (e.g. from a private inbox link): after
+      // login the user lands straight back on that inbox.
+      const next =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("next")
+          : null;
+      navigate(
+        next && next.startsWith("/") && !next.startsWith("//") ? next : "/",
+        { replace: true },
+      );
     } catch {
       setError("Network error. Please check your connection and try again.");
     } finally {
