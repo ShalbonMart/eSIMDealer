@@ -5,7 +5,7 @@ import { SHOP_PRODUCTS, formatBDT, whatsappOrderLink } from "~/lib/products";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Buy Products — eSIMDealer.net" },
+    { title: "Shop — eSIMDealer.net" },
     {
       name: "description",
       content:
@@ -19,7 +19,7 @@ export default function ShopPage() {
     <div className="pb-6 pt-4">
       <section className="rounded-[1.75rem] bg-white/95 p-6 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066] sm:p-8">
         <h1 className="text-2xl font-extrabold tracking-tight text-[#0a2a52] dark:text-white">
-          Buy Products
+          Shop
         </h1>
         <p className="mt-1 text-[#5b7292] dark:text-[#9db8d4]">
           Premium eSIM plans and digital services. Tap a product to order on WhatsApp —
