@@ -54,14 +54,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta property="og:title" content={OG_TITLE} />
         <meta property="og:description" content={OG_SHORT} />
         <meta property="og:url" content="https://esimdealer.net/" />
-        <meta property="og:image" content="https://esimdealer.net/og-banner-tmobile.png" />
+        <meta property="og:image" content="https://esimdealer.net/og-banner-esim.png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:image:alt" content="eSIMDealer.net — Free Temporary Email, No Sign-Up Needed" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={OG_TITLE} />
         <meta name="twitter:description" content={OG_SHORT} />
-        <meta name="twitter:image" content="https://esimdealer.net/og-banner-tmobile.png" />
+        <meta name="twitter:image" content="https://esimdealer.net/og-banner-esim.png" />
         <Meta />
         <Links />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
