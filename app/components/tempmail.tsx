@@ -1,7 +1,7 @@
 import { Button, Input, Modal } from "@heroui/react";
 import {
   Check, ChevronLeft, Copy, Dices, Download, Eye, File,
-  FileAudio, FileImage, FileText, FileVideo, History, Inbox, Link2, Lock, Mail, MailOpen,
+  FileAudio, FileImage, FileText, FileVideo, Globe, History, Inbox, Link2, Lock, Mail, MailOpen,
   Paperclip, PenLine, RefreshCw, ShieldCheck, Trash2, X, Zap,
 } from "lucide-react";
 import * as React from "react";
@@ -1211,7 +1211,7 @@ export function TempMailApp({
                                   <span className="block truncate text-sm font-bold text-[#0a2a52] dark:text-white">
                                     {item.address}
                                   </span>
-                                  <span className="block text-xs text-[#5b7292] dark:text-[#9db8d4]">
+                                  <span className="block truncate text-xs text-[#5b7292] dark:text-[#9db8d4]">
                                     {isCurrent
                                       ? "Open now"
                                       : `Saved ${new Date(item.createdAt).toLocaleDateString(undefined, {
@@ -1245,10 +1245,11 @@ export function TempMailApp({
                                   <Copy className="h-4.5 w-4.5" />
                                 )}
                               </button>
-                              {/* Public Access toggle (v20) — one pill next
-                                  to Delete: ON makes this address's ordinary
-                                  link readable by anyone (read-only) and
-                                  copies that link; OFF makes it private. */}
+                              {/* Public Access toggle (v20; compact icon
+                                  button since v21) — sits beside Delete like
+                                  the Copy button: a globe in a 40px circle.
+                                  OFF = muted outline; ON = solid green.
+                                  Turning ON also copies the public link. */}
                               <button
                                 type="button"
                                 disabled={publicBusy === item.address}
@@ -1267,8 +1268,8 @@ export function TempMailApp({
                                 }}
                                 aria-label={
                                   item.public
-                                    ? `Public access is on for ${item.address}. Turn it off`
-                                    : `Public access is off for ${item.address}. Turn it on`
+                                    ? `Public access is ON for ${item.address}. Tap to turn it OFF`
+                                    : `Public access is OFF for ${item.address}. Tap to turn it ON and copy the public link`
                                 }
                                 title={
                                   item.public
@@ -1276,23 +1277,17 @@ export function TempMailApp({
                                     : "Public Access OFF — tap to turn ON and copy the public link."
                                 }
                                 className={cn(
-                                  "flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-extrabold ring-1 transition disabled:opacity-50",
+                                  "grid h-10 w-10 shrink-0 place-items-center rounded-full transition disabled:opacity-50",
                                   item.public
-                                    ? "bg-[#eafaf0] text-[#12963c] ring-[#bfe9cd] hover:bg-[#dcf5e5] dark:bg-[#0e3524] dark:text-[#4ade80] dark:ring-[#1d5c3a]"
-                                    : "text-[#5b7292] ring-[#d5e5f6] hover:bg-white dark:text-[#9db8d4] dark:ring-[#1d4066] dark:hover:bg-[#0c2542]",
+                                    ? "bg-[#16a34a] text-white shadow-sm shadow-green-500/25 hover:brightness-105"
+                                    : "text-[#5b7292] ring-1 ring-[#d5e5f6] hover:bg-white hover:text-[#0b6ae0] dark:text-[#9db8d4] dark:ring-[#1d4066] dark:hover:bg-[#0c2542]",
                                 )}
                               >
-                                <span
-                                  className={cn(
-                                    "h-1.5 w-1.5 shrink-0 rounded-full",
-                                    item.public ? "bg-[#16a34a]" : "bg-[#b6c7da]",
-                                  )}
-                                />
-                                {copiedPublicFor === item.address
-                                  ? "Link Copied!"
-                                  : item.public
-                                    ? "Public Access ON"
-                                    : "Public Access OFF"}
+                                {copiedPublicFor === item.address ? (
+                                  <Check className="h-4.5 w-4.5" />
+                                ) : (
+                                  <Globe className="h-4.5 w-4.5" />
+                                )}
                               </button>
                               <button
                                 type="button"
