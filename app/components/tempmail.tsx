@@ -152,11 +152,13 @@ const optionCardClass =
 const optionTileClass =
   "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white shadow-sm ring-1 ring-[#e3eefc] dark:bg-[#0a2038] dark:ring-[#1d4066]";
 
-/* ── Reader attachments (v8 polish) ─────────────────────────────────────
- * Images become a thumbnail gallery (click → full view in a new tab),
- * video/audio get their players, and everything else is a neat file
- * chip with name, size and View + Download actions. Attachments that
- * exceeded the storage caps arrive with stored:false and show a note. */
+/* ── Reader attachments (v16: compact, Gmail-style, below the body) ────
+ * A slim strip under the mail body: a one-line header, small thumbnails
+ * for loose images, compact players for media, and one-line file rows
+ * with View + Download. Inline (Content-ID) images are NOT listed —
+ * they render inside the body at their proper position. Attachments
+ * that exceeded the storage caps arrive with stored:false and show a
+ * note instead of buttons. */
 
 function attachmentIconFor(contentType: string) {
   if (contentType.startsWith("image/")) return FileImage;
@@ -198,6 +200,71 @@ function AttachmentButtons({ att, light = false }: { att: TempAttachment; light?
   );
 }
 
+/* ── PDF first-page preview ─────────────────────────────────────────────
+ * eSIM delivery mail often carries the QR code ONLY inside an attached
+ * PDF (the body image is a src-less placeholder). Render page 1 of the
+ * PDF to a canvas so the QR is visible — and scannable — right in the
+ * reader. pdf.js loads lazily, only when a PDF attachment is shown; any
+ * failure quietly falls back to the plain file row. */
+function PdfPreview({ att }: { att: TempAttachment }) {
+  const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const [ready, setReady] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    let renderTask: { cancel: () => void; promise: Promise<unknown> } | null = null;
+    (async () => {
+      try {
+        const pdfjs = await import("pdfjs-dist");
+        const workerUrl = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
+        pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+        const res = await fetch(att.url);
+        if (!res.ok) throw new Error("attachment fetch failed");
+        const bytes = await res.arrayBuffer();
+        if (cancelled) return;
+        const pdf = await pdfjs.getDocument({ data: bytes }).promise;
+        const page = await pdf.getPage(1);
+        const canvas = canvasRef.current;
+        if (!canvas || cancelled) return;
+        const base = page.getViewport({ scale: 1 });
+        const viewport = page.getViewport({ scale: Math.min(2, 560 / base.width) });
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        renderTask = page.render({ canvasContext: ctx, viewport });
+        await renderTask.promise;
+        if (!cancelled) setReady(true);
+      } catch {
+        if (!cancelled) setFailed(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      renderTask?.cancel();
+    };
+  }, [att.url]);
+
+  if (failed) return null;
+  return (
+    <div className="px-2.5 pb-2.5">
+      {!ready && (
+        <p className="flex items-center gap-2 py-3 text-xs font-semibold text-[#7d93af]">
+          <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Loading preview…
+        </p>
+      )}
+      <canvas
+        ref={canvasRef}
+        className={cn(
+          "w-full rounded-lg bg-white ring-1 ring-[#e3eefc] dark:ring-[#1d4066]",
+          !ready && "hidden",
+        )}
+      />
+    </div>
+  );
+}
+
 function ReaderAttachments({ attachments }: { attachments: TempAttachment[] }) {
   // Inline images (carrying a Content-ID) render inside the mail body at
   // their proper position — listing them again here would duplicate them.
@@ -221,74 +288,52 @@ function ReaderAttachments({ attachments }: { attachments: TempAttachment[] }) {
   if (rest.length === 0) return null;
 
   return (
-    <section className="mt-5 rounded-3xl bg-[#f2f8fe] p-4 ring-1 ring-[#e3eefc] dark:bg-[#0e2a4a] dark:ring-[#1d4066] sm:p-5">
-      <p className="flex flex-wrap items-center gap-2 text-sm font-extrabold text-[#0a2a52] dark:text-white">
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-white shadow-sm ring-1 ring-[#e3eefc] dark:bg-[#0c2542] dark:ring-[#1d4066]">
-          <Paperclip className="h-4 w-4 text-[#0b6ae0]" />
-        </span>
+    <section className="mt-4 border-t border-[#e3eefc] pt-3 dark:border-[#1d4066]">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-bold text-[#33567d] dark:text-[#cfe4fb]">
+        <Paperclip className="h-3.5 w-3.5 text-[#0b6ae0]" />
         Attachments
-        <span className="rounded-full bg-[#0b6ae0] px-2.5 py-0.5 text-xs font-extrabold text-white">
-          {rest.length}
-        </span>
-        <span className="text-xs font-semibold text-[#5b7292] dark:text-[#9db8d4]">
-          {formatBytes(totalSize)} total
+        <span className="font-semibold text-[#7d93af] dark:text-[#7d9cbd]">
+          {rest.length} · {formatBytes(totalSize)}
         </span>
       </p>
 
       {images.length > 0 && (
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="mt-2.5 flex flex-wrap gap-2">
           {images.map((att, i) => (
-            <figure key={i} className="min-w-0">
-              <a
-                href={att.url}
-                target="_blank"
-                rel="noreferrer"
-                title={`${att.filename} — open full view`}
-                className="group relative block overflow-hidden rounded-2xl shadow-sm ring-1 ring-[#d5e5f6] transition hover:shadow-md dark:ring-[#1d4066]"
-              >
-                <img
-                  src={att.url}
-                  alt={att.filename}
-                  loading="lazy"
-                  className="h-32 w-full bg-white object-cover transition duration-200 group-hover:scale-[1.03]"
-                />
-                <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-gradient-to-t from-[#0a2a52]/70 to-transparent pb-1.5 pt-5 text-[11px] font-bold text-white opacity-0 transition group-hover:opacity-100">
-                  <Eye className="h-3.5 w-3.5" /> Full view
-                </span>
-              </a>
-              <figcaption className="mt-1.5 flex items-baseline justify-between gap-2 px-0.5">
-                <span className="min-w-0 truncate text-xs font-semibold text-[#33567d] dark:text-[#cfe4fb]">
-                  {att.filename}
-                </span>
-                <span className="shrink-0 text-[11px] text-[#5b7292] dark:text-[#9db8d4]">
-                  {formatBytes(att.size)}
-                </span>
-              </figcaption>
-            </figure>
+            <a
+              key={i}
+              href={att.url}
+              target="_blank"
+              rel="noreferrer"
+              title={`${att.filename} — open full view`}
+              className="block overflow-hidden rounded-lg ring-1 ring-[#d5e5f6] transition hover:opacity-90 dark:ring-[#1d4066]"
+            >
+              <img
+                src={att.url}
+                alt={att.filename}
+                loading="lazy"
+                className="h-16 w-16 bg-white object-cover"
+              />
+            </a>
           ))}
         </div>
       )}
 
       {media.length > 0 && (
-        <div className="mt-4 space-y-3">
+        <div className="mt-2.5 space-y-2.5">
           {media.map((att, i) => (
-            <div
-              key={i}
-              className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-[#e3eefc] dark:bg-[#0c2542] dark:ring-[#1d4066]"
-            >
-              <div className="flex flex-wrap items-center gap-3 px-1 pb-2">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-[#0a2a52] dark:text-white">
-                    {att.filename}
-                  </span>
-                  <span className="block text-xs text-[#5b7292] dark:text-[#9db8d4]">
+            <div key={i}>
+              <div className="flex flex-wrap items-center gap-2 pb-1.5">
+                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#0a2a52] dark:text-white">
+                  {att.filename}
+                  <span className="ml-2 text-[11px] font-medium text-[#7d93af]">
                     {formatBytes(att.size)}
                   </span>
                 </span>
                 <AttachmentButtons att={att} />
               </div>
               {att.contentType.startsWith("video/") ? (
-                <video src={att.url} controls className="max-h-80 w-full rounded-xl bg-black" />
+                <video src={att.url} controls className="max-h-64 w-full rounded-lg bg-black" />
               ) : (
                 <audio src={att.url} controls className="w-full" />
               )}
@@ -298,26 +343,30 @@ function ReaderAttachments({ attachments }: { attachments: TempAttachment[] }) {
       )}
 
       {files.length > 0 && (
-        <ul className="mt-4 space-y-2.5">
+        <ul className="mt-2 space-y-1.5">
           {files.map((att, i) => {
             const Icon = attachmentIconFor(att.contentType);
+            const isPdf = att.contentType === "application/pdf" && att.stored && att.url;
             return (
               <li
                 key={i}
-                className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-[#e3eefc] dark:bg-[#0c2542] dark:ring-[#1d4066]"
+                className="rounded-xl bg-[#f2f8fe] ring-1 ring-[#e3eefc] dark:bg-[#0e2a4a] dark:ring-[#1d4066]"
               >
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#eef5fd] dark:bg-[#123258]">
-                  <Icon className="h-5.5 w-5.5 text-[#0b6ae0]" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-[#0a2a52] dark:text-white">
-                    {att.filename}
+                <div className="flex items-center gap-2.5 px-2.5 py-2">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white dark:bg-[#123258]">
+                    <Icon className="h-4.5 w-4.5 text-[#0b6ae0]" />
                   </span>
-                  <span className="block text-xs text-[#5b7292] dark:text-[#9db8d4]">
-                    {att.contentType} · {formatBytes(att.size)}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-semibold text-[#0a2a52] dark:text-white">
+                      {att.filename}
+                    </span>
+                    <span className="block text-[11px] text-[#7d93af] dark:text-[#7d9cbd]">
+                      {att.contentType} · {formatBytes(att.size)}
+                    </span>
                   </span>
-                </span>
-                <AttachmentButtons att={att} />
+                  <AttachmentButtons att={att} />
+                </div>
+                {isPdf && <PdfPreview att={att} />}
               </li>
             );
           })}
@@ -850,10 +899,6 @@ export function TempMailApp({
                     );
                   })()}
 
-                  {fullMessage.attachments && fullMessage.attachments.length > 0 && (
-                    <ReaderAttachments attachments={fullMessage.attachments} />
-                  )}
-
                   {/* Body */}
                   <div className="mt-5 overflow-hidden rounded-3xl shadow-sm ring-1 ring-[#e3eefc] dark:ring-[#1d4066]">
                     {fullMessage.html ? (
@@ -869,6 +914,11 @@ export function TempMailApp({
                       </pre>
                     )}
                   </div>
+
+                  {/* Attachments sit UNDER the body, Gmail-style (v16). */}
+                  {fullMessage.attachments && fullMessage.attachments.length > 0 && (
+                    <ReaderAttachments attachments={fullMessage.attachments} />
+                  )}
                 </article>
               ) : (
                 <div className="px-6 py-14 text-center text-[#5b7292]">
