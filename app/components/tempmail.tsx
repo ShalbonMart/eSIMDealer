@@ -645,12 +645,28 @@ export function TempMailApp({
               <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
             </button>
           </h2>
-          {unreadCount > 0 && (
-            <span className="flex items-center gap-1.5 rounded-full bg-[#e9f3fe] px-3 py-1.5 text-xs font-extrabold text-[#0b6ae0] ring-1 ring-[#d5e5f6] dark:bg-[#123258] dark:text-[#5ea9fb] dark:ring-[#1d4066]">
-              <span className="h-2 w-2 rounded-full bg-[#0b6ae0] dark:bg-[#5ea9fb]" />
-              {unreadCount} unread
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {unreadCount > 0 && (
+              <span className="flex items-center gap-1.5 rounded-full bg-[#e9f3fe] px-3 py-1.5 text-xs font-extrabold text-[#0b6ae0] ring-1 ring-[#d5e5f6] dark:bg-[#123258] dark:text-[#5ea9fb] dark:ring-[#1d4066]">
+                <span className="h-2 w-2 rounded-full bg-[#0b6ae0] dark:bg-[#5ea9fb]" />
+                {unreadCount} unread
+              </span>
+            )}
+            {/* Mobile: while a message is open, Back lives here in the
+                header's free right-hand space instead of inside the reader. */}
+            {selectedId !== null && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedId(null);
+                  setFullMessage(null);
+                }}
+                className="flex min-h-9 items-center gap-0.5 rounded-full px-3 py-1.5 text-[13px] font-bold text-[#0b6ae0] ring-1 ring-[#d5e5f6] transition hover:bg-[#eef5fd] dark:ring-[#1d4066] dark:hover:bg-[#123258] lg:hidden"
+              >
+                <ChevronLeft className="h-4 w-4" /> Back to inbox
+              </button>
+            )}
+          </div>
         </div>
 
         {claimedByOther ? (
@@ -767,18 +783,6 @@ export function TempMailApp({
                 </div>
               ) : fullMessage ? (
                 <article className="px-5 py-5 sm:px-7 sm:py-6">
-                  {/* Mobile: back to the list */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedId(null);
-                      setFullMessage(null);
-                    }}
-                    className="mb-4 flex min-h-11 items-center gap-1 rounded-full px-3 py-2 text-sm font-bold text-[#0b6ae0] ring-1 ring-[#d5e5f6] transition hover:bg-[#eef5fd] dark:ring-[#1d4066] dark:hover:bg-[#123258] lg:hidden"
-                  >
-                    <ChevronLeft className="h-4.5 w-4.5" /> Back to inbox
-                  </button>
-
                   <h3 className="text-xl font-extrabold leading-snug tracking-tight text-[#0a2a52] dark:text-white sm:text-2xl">
                     {fullMessage.subject}
                   </h3>
@@ -787,23 +791,21 @@ export function TempMailApp({
                   {(() => {
                     const sender = parseSender(fullMessage.from);
                     return (
-                      <div className="mt-4 flex items-start gap-3 rounded-2xl bg-[#f2f8fe] p-3.5 ring-1 ring-[#e3eefc] dark:bg-[#0e2a4a] dark:ring-[#1d4066] sm:p-4">
-                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2f8ff7] to-[#0b6ae0] text-sm font-extrabold text-white shadow-sm shadow-blue-500/25">
+                      <div className="mt-3.5 flex items-center gap-2.5 rounded-xl bg-[#f2f8fe] px-3 py-2.5 ring-1 ring-[#e3eefc] dark:bg-[#0e2a4a] dark:ring-[#1d4066]">
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2f8ff7] to-[#0b6ae0] text-xs font-extrabold text-white shadow-sm shadow-blue-500/25">
                           {senderInitials(sender.name)}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[15px] font-extrabold text-[#0a2a52] dark:text-white">
+                          <p className="truncate text-sm font-extrabold text-[#0a2a52] dark:text-white">
                             {sender.name}
                           </p>
-                          <p className="break-all text-[13px] text-[#5b7292] dark:text-[#9db8d4]">
+                          <p className="truncate text-xs text-[#5b7292] dark:text-[#9db8d4]">
                             {sender.email}
                           </p>
-                          <p className="mt-1 text-xs text-[#7d93af] dark:text-[#7d9cbd]">
+                          <p className="truncate text-[11px] text-[#7d93af] dark:text-[#7d9cbd]">
                             To <span className="font-semibold">{address}</span>
                             {" · "}
                             {new Date(fullMessage.date).toLocaleString(undefined, {
-                              weekday: "short",
-                              year: "numeric",
                               month: "short",
                               day: "numeric",
                               hour: "numeric",
@@ -817,9 +819,9 @@ export function TempMailApp({
                           onClick={() => void deleteMessages([fullMessage.id])}
                           aria-label="Delete this message"
                           title="Delete this message"
-                          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[#f43f3f] shadow-sm ring-1 ring-[#f6d5d5] transition hover:bg-[#fff1f1] disabled:opacity-50 dark:bg-[#0c2542] dark:ring-[#5c2a2a] dark:hover:bg-[#3a1620]"
+                          className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-[#f43f3f] shadow-sm ring-1 ring-[#f6d5d5] transition hover:bg-[#fff1f1] disabled:opacity-50 dark:bg-[#0c2542] dark:ring-[#5c2a2a] dark:hover:bg-[#3a1620]"
                         >
-                          <Trash2 className="h-4.5 w-4.5" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                     );
