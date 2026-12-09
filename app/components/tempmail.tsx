@@ -1,12 +1,13 @@
 import { Button, Input, Modal } from "@heroui/react";
 import {
-  Bookmark, CalendarClock, Check, ChevronLeft, Clock, Copy, Dices, Download, Eye, File,
-  FileAudio, FileImage, FileText, FileVideo, Info, Link2, Lock, Mail, MailOpen,
+  Bookmark, Check, ChevronLeft, Copy, Dices, Download, Eye, File,
+  FileAudio, FileImage, FileText, FileVideo, Inbox, Link2, Lock, Mail, MailOpen,
   Paperclip, PenLine, RefreshCw, ShieldCheck, Trash2, Zap,
 } from "lucide-react";
 import * as React from "react";
 import { Link } from "react-router";
 import { useAuth } from "~/components/auth";
+import { Mascot } from "~/components/mascot";
 import {
   addressFor, generateLocalPart, generateUSAName, isValidCustomName,
   loadRecentInboxes, parseRouteParam, privateLinkFor, recordRecentInbox,
@@ -409,15 +410,14 @@ export function TempMailApp({
 
           <div className="flex w-full items-start gap-3 rounded-2xl bg-[#eafaf0] px-4 py-3 ring-1 ring-[#bfe9cd] dark:bg-[#0e3524] dark:ring-[#1d5c3a] sm:w-auto">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#22b14c]">
-              <Clock className="h-5 w-5 text-white" />
+              <Check className="h-5 w-5 text-white" strokeWidth={3} />
             </span>
             <div>
-              <p className="flex items-center gap-1.5 font-extrabold text-[#12963c] dark:text-[#4ade80]">
-                Auto Delete: 7 Days
-                <Info className="h-4 w-4 text-[#5b7292]" />
+              <p className="font-extrabold text-[#12963c] dark:text-[#4ade80]">
+                No Auto-Delete
               </p>
               <p className="text-sm text-[#33567d] dark:text-[#9db8d4]">
-                This email will be deleted in 7 days.
+                Your mail stays until you delete it.
               </p>
             </div>
           </div>
@@ -649,10 +649,8 @@ export function TempMailApp({
           </div>
         ) : messages.length === 0 ? (
           <div className="px-6 py-14 text-center">
-            <span className="relative mx-auto grid h-24 w-28 place-items-center">
-              <span className="absolute inset-x-2 bottom-0 h-16 rounded-[1.4rem] bg-gradient-to-b from-[#4db2ff] to-[#0b6ae0] shadow-lg shadow-blue-500/30" />
-              <MailOpen className="relative h-12 w-12 text-white" />
-            </span>
+            {/* Milo the envelope mascot (v5) — empty-inbox delight only */}
+            <Mascot mood="happy" className="h-28 w-28 sm:h-32 sm:w-32" />
             <h3 className="mt-4 text-xl font-extrabold text-[#0a2a52] dark:text-white">
               No Emails Yet!
             </h3>
@@ -884,7 +882,7 @@ export function TempMailApp({
           { icon: Zap, color: "text-[#0b6ae0]", title: "Instant Email", sub: "Get started in seconds" },
           { icon: ShieldCheck, color: "text-[#16a34a]", title: "Secure & Private", sub: "Your privacy matters" },
           { icon: Link2, color: "text-[#0b6ae0]", title: "Save Important Links", sub: "Keep useful links anytime" },
-          { icon: CalendarClock, color: "text-[#0b6ae0]", title: "Auto Delete in 7 Days", sub: "No data storage" },
+          { icon: Inbox, color: "text-[#16a34a]", title: "Mail Stays Saved", sub: "Until you delete it" },
         ].map(({ icon: Icon, color, title, sub }, i) => (
           <div
             key={title}

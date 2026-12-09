@@ -251,7 +251,7 @@ export function Footer() {
         — Fast • Secure • Reliable
       </p>
       <p className="mt-1 text-xs text-[#5b7292] dark:text-[#7d9cbd]">
-        Free temporary email for sign-ups and verification codes. Inboxes auto-delete after 7 days. ©{" "}
+        Free temporary email for sign-ups and verification codes. Mail stays until you delete it. ©{" "}
         {new Date().getFullYear()} eSIMDealer.net
       </p>
     </footer>
