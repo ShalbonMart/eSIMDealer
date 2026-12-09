@@ -451,6 +451,15 @@ export function TempMailApp({
 
   const openMessage = async (id: string) => {
     setSelectedId(id);
+    // On phones the reader replaces the list — scroll the inbox card to the
+    // top so the message opens in view, not below the whole list.
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      requestAnimationFrame(() => {
+        document
+          .getElementById("esd-inbox")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
     setFullMessage(null);
     const nextRead = new Set(readIds);
     nextRead.add(id);
@@ -578,19 +587,6 @@ export function TempMailApp({
             </div>
           </div>
 
-          <div className="flex w-full items-start gap-3 rounded-2xl bg-[#eafaf0] px-4 py-3 ring-1 ring-[#bfe9cd] dark:bg-[#0e3524] dark:ring-[#1d5c3a] sm:w-auto">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#22b14c]">
-              <Check className="h-5 w-5 text-white" strokeWidth={3} />
-            </span>
-            <div>
-              <p className="font-extrabold text-[#12963c] dark:text-[#4ade80]">
-                No Auto-Delete
-              </p>
-              <p className="text-sm text-[#33567d] dark:text-[#9db8d4]">
-                Your mail stays until you delete it.
-              </p>
-            </div>
-          </div>
         </div>
 
         {/* Action buttons — exact reference colours; 2×2 grid on phones */}
@@ -635,7 +631,7 @@ export function TempMailApp({
       </section>
 
       {/* ── Inbox card ───────────────────────────────────────────── */}
-      <section className="mt-5 overflow-hidden rounded-[1.75rem] bg-white/95 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066]">
+      <section id="esd-inbox" className="mt-5 scroll-mt-4 overflow-hidden rounded-[1.75rem] bg-white/95 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e3eefc] px-5 py-4 dark:border-[#1d4066] sm:px-7">
           <h2 className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-[#0a2a52] dark:text-white">
             <Mail className="h-5.5 w-5.5 text-[#33567d] dark:text-[#9db8d4]" />
@@ -692,8 +688,14 @@ export function TempMailApp({
           </div>
         ) : (
           <div className="grid lg:grid-cols-[380px_1fr]">
-            {/* Message list */}
-            <ul className="max-h-[560px] divide-y divide-[#eef5fd] overflow-y-auto dark:divide-[#14304f]">
+            {/* Message list — on phones an open message replaces the list
+                (the reader has its own Back button); side-by-side on lg. */}
+            <ul
+              className={cn(
+                "max-h-[560px] divide-y divide-[#eef5fd] overflow-y-auto dark:divide-[#14304f]",
+                selectedId !== null && "hidden lg:block",
+              )}
+            >
               {messages.map((m) => {
                 const sender = parseSender(m.from);
                 const isRead = readIds.has(m.id);
