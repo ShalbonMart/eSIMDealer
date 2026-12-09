@@ -1,17 +1,16 @@
 import { Button, Input, Modal } from "@heroui/react";
 import {
-  Bookmark, Check, ChevronLeft, Copy, Dices, Download, Eye, File,
-  FileAudio, FileImage, FileText, FileVideo, Inbox, Link2, Lock, Mail, MailOpen,
-  Paperclip, PenLine, RefreshCw, ShieldCheck, Trash2, Zap,
+  Check, ChevronLeft, Copy, Dices, Download, Eye, File,
+  FileAudio, FileImage, FileText, FileVideo, History, Inbox, Link2, Lock, Mail, MailOpen,
+  Paperclip, PenLine, RefreshCw, ShieldCheck, Trash2, X, Zap,
 } from "lucide-react";
 import * as React from "react";
-import { Link } from "react-router";
 import { useAuth } from "~/components/auth";
 import { Mascot } from "~/components/mascot";
 import {
   addressFor, generateLocalPart, generateUSAName, isValidCustomName,
   loadRecentInboxes, parseRouteParam, privateLinkFor, recordRecentInbox,
-  removeRecentInbox, type RecentInbox, type TempMessage,
+  removeRecentInbox, type RecentInbox, type TempAttachment, type TempMessage,
 } from "~/lib/tempmail";
 import { PRIMARY_TEMPMAIL_DOMAIN } from "~/lib/domains";
 import { localPartFromStorage, persistCurrentLocalPart } from "~/lib/current-address";
@@ -99,7 +98,7 @@ const EMAIL_FLUID_CSS = [
   "video,iframe{max-width:100%!important}",
   "video{height:auto!important}",
   "table{table-layout:auto!important}",
-  "body{word-wrap:break-word;overflow-wrap:break-word;font-family:sans-serif}",
+  "body{word-wrap:break-word;overflow-wrap:break-word;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding:20px 22px;line-height:1.55;color:#203d5f}",
   "pre{white-space:pre-wrap;word-wrap:break-word}",
 ].join("");
 
@@ -150,6 +149,173 @@ const optionCardClass =
 const optionTileClass =
   "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white shadow-sm ring-1 ring-[#e3eefc] dark:bg-[#0a2038] dark:ring-[#1d4066]";
 
+/* ── Reader attachments (v8 polish) ─────────────────────────────────────
+ * Images become a thumbnail gallery (click → full view in a new tab),
+ * video/audio get their players, and everything else is a neat file
+ * chip with name, size and View + Download actions. Attachments that
+ * exceeded the storage caps arrive with stored:false and show a note. */
+
+function attachmentIconFor(contentType: string) {
+  if (contentType.startsWith("image/")) return FileImage;
+  if (contentType.startsWith("video/")) return FileVideo;
+  if (contentType.startsWith("audio/")) return FileAudio;
+  if (contentType === "application/pdf" || contentType.startsWith("text/")) return FileText;
+  return File;
+}
+
+function AttachmentButtons({ att, light = false }: { att: TempAttachment; light?: boolean }) {
+  if (!att.stored || !att.url) {
+    return (
+      <span className="shrink-0 rounded-full bg-[#fef3c7] px-3 py-1.5 text-xs font-bold text-[#b45309] dark:bg-[#3a2a10] dark:text-[#fbbf24]">
+        Too large to store
+      </span>
+    );
+  }
+  return (
+    <span className="flex shrink-0 gap-2">
+      <a
+        href={att.url}
+        target="_blank"
+        rel="noreferrer"
+        className={
+          light
+            ? "flex items-center gap-1 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-[#0b6ae0] shadow-sm transition hover:bg-white"
+            : "flex items-center gap-1 rounded-full bg-[#eef5fd] px-3 py-1.5 text-xs font-bold text-[#0b6ae0] ring-1 ring-[#d5e5f6] transition hover:bg-[#dcecfb] dark:bg-[#123258] dark:ring-[#1d4066]"
+        }
+      >
+        <Eye className="h-3.5 w-3.5" /> View
+      </a>
+      <a
+        href={`${att.url}&download=1`}
+        className="flex items-center gap-1 rounded-full bg-[#0b6ae0] px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:brightness-105"
+      >
+        <Download className="h-3.5 w-3.5" /> Download
+      </a>
+    </span>
+  );
+}
+
+function ReaderAttachments({ attachments }: { attachments: TempAttachment[] }) {
+  const images = attachments.filter(
+    (a) => a.stored && a.url && a.contentType.startsWith("image/"),
+  );
+  const media = attachments.filter(
+    (a) =>
+      a.stored &&
+      a.url &&
+      (a.contentType.startsWith("video/") || a.contentType.startsWith("audio/")),
+  );
+  const shown = new Set([...images, ...media]);
+  const files = attachments.filter((a) => !shown.has(a));
+  const totalSize = attachments.reduce((sum, a) => sum + (a.size || 0), 0);
+
+  return (
+    <section className="mt-5 rounded-3xl bg-[#f2f8fe] p-4 ring-1 ring-[#e3eefc] dark:bg-[#0e2a4a] dark:ring-[#1d4066] sm:p-5">
+      <p className="flex flex-wrap items-center gap-2 text-sm font-extrabold text-[#0a2a52] dark:text-white">
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-white shadow-sm ring-1 ring-[#e3eefc] dark:bg-[#0c2542] dark:ring-[#1d4066]">
+          <Paperclip className="h-4 w-4 text-[#0b6ae0]" />
+        </span>
+        Attachments
+        <span className="rounded-full bg-[#0b6ae0] px-2.5 py-0.5 text-xs font-extrabold text-white">
+          {attachments.length}
+        </span>
+        <span className="text-xs font-semibold text-[#5b7292] dark:text-[#9db8d4]">
+          {formatBytes(totalSize)} total
+        </span>
+      </p>
+
+      {images.length > 0 && (
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {images.map((att, i) => (
+            <figure key={i} className="min-w-0">
+              <a
+                href={att.url}
+                target="_blank"
+                rel="noreferrer"
+                title={`${att.filename} — open full view`}
+                className="group relative block overflow-hidden rounded-2xl shadow-sm ring-1 ring-[#d5e5f6] transition hover:shadow-md dark:ring-[#1d4066]"
+              >
+                <img
+                  src={att.url}
+                  alt={att.filename}
+                  loading="lazy"
+                  className="h-32 w-full bg-white object-cover transition duration-200 group-hover:scale-[1.03]"
+                />
+                <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-gradient-to-t from-[#0a2a52]/70 to-transparent pb-1.5 pt-5 text-[11px] font-bold text-white opacity-0 transition group-hover:opacity-100">
+                  <Eye className="h-3.5 w-3.5" /> Full view
+                </span>
+              </a>
+              <figcaption className="mt-1.5 flex items-baseline justify-between gap-2 px-0.5">
+                <span className="min-w-0 truncate text-xs font-semibold text-[#33567d] dark:text-[#cfe4fb]">
+                  {att.filename}
+                </span>
+                <span className="shrink-0 text-[11px] text-[#5b7292] dark:text-[#9db8d4]">
+                  {formatBytes(att.size)}
+                </span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+
+      {media.length > 0 && (
+        <div className="mt-4 space-y-3">
+          {media.map((att, i) => (
+            <div
+              key={i}
+              className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-[#e3eefc] dark:bg-[#0c2542] dark:ring-[#1d4066]"
+            >
+              <div className="flex flex-wrap items-center gap-3 px-1 pb-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold text-[#0a2a52] dark:text-white">
+                    {att.filename}
+                  </span>
+                  <span className="block text-xs text-[#5b7292] dark:text-[#9db8d4]">
+                    {formatBytes(att.size)}
+                  </span>
+                </span>
+                <AttachmentButtons att={att} />
+              </div>
+              {att.contentType.startsWith("video/") ? (
+                <video src={att.url} controls className="max-h-80 w-full rounded-xl bg-black" />
+              ) : (
+                <audio src={att.url} controls className="w-full" />
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {files.length > 0 && (
+        <ul className="mt-4 space-y-2.5">
+          {files.map((att, i) => {
+            const Icon = attachmentIconFor(att.contentType);
+            return (
+              <li
+                key={i}
+                className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-[#e3eefc] dark:bg-[#0c2542] dark:ring-[#1d4066]"
+              >
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#eef5fd] dark:bg-[#123258]">
+                  <Icon className="h-5.5 w-5.5 text-[#0b6ae0]" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold text-[#0a2a52] dark:text-white">
+                    {att.filename}
+                  </span>
+                  <span className="block text-xs text-[#5b7292] dark:text-[#9db8d4]">
+                    {att.contentType} · {formatBytes(att.size)}
+                  </span>
+                </span>
+                <AttachmentButtons att={att} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /* ── main app ─────────────────────────────────────────────────────────── */
 
 export function TempMailApp({
@@ -191,7 +357,6 @@ export function TempMailApp({
   const [fullMessage, setFullMessage] = React.useState<TempMessage | null>(null);
   const [loadingMessage, setLoadingMessage] = React.useState(false);
   const [readIds, setReadIds] = React.useState<Set<string>>(new Set());
-  const [checked, setChecked] = React.useState<Set<string>>(new Set());
   const [busy, setBusy] = React.useState(false);
 
   const [copiedEmail, setCopiedEmail] = React.useState(false);
@@ -201,9 +366,15 @@ export function TempMailApp({
   const [customName, setCustomName] = React.useState("");
   const [customError, setCustomError] = React.useState("");
   const [recents, setRecents] = React.useState<RecentInbox[]>([]);
+  const [copiedRecent, setCopiedRecent] = React.useState<string | null>(null);
 
-  /* ── Accounts (v3): auto-claim + saved addresses ── */
-  const { user, loading: authLoading, saved, claimAddress, unclaimAddress } = useAuth();
+  /* ── Accounts: invisible plumbing only ──────────────────────────
+     The account system stays (v3), but it never shows on this page:
+     no panels, no banners — account access lives in the header menu.
+     While logged in, opened addresses auto-claim to the account, and
+     the account's saved list appears inside the Change Email modal,
+     next to the browser recents. */
+  const { user, saved, claimAddress, unclaimAddress } = useAuth();
   const [claimedByOther, setClaimedByOther] = React.useState(false);
   const [unsaveBusy, setUnsaveBusy] = React.useState<string | null>(null);
 
@@ -214,9 +385,9 @@ export function TempMailApp({
   React.useEffect(() => {
     setRecents(recordRecentInbox(address));
     setReadIds(loadReadIds(address));
-    setChecked(new Set());
     setSelectedId(null);
     setFullMessage(null);
+    setClaimedByOther(false);
   }, [address]);
 
   const fetchList = React.useCallback(async (addr: string, silent = false) => {
@@ -233,8 +404,10 @@ export function TempMailApp({
           setMessages([]);
           return;
         }
-        if (res.ok) setClaimedByOther(false);
-        setMessages(Array.isArray(data.messages) ? data.messages : []);
+        if (res.ok) {
+          setClaimedByOther(false);
+          setMessages(Array.isArray(data.messages) ? data.messages : []);
+        }
       }
     } catch {
       /* keep the last list on a transient failure */
@@ -243,9 +416,18 @@ export function TempMailApp({
     }
   }, []);
 
-  /* v3: when a logged-in user lands on / generates / changes to an
-     address, claim it to his account automatically so it is saved
-     securely and becomes owner-only. */
+  /* Initial load + 5s auto-refresh polling. No sounds, ever. */
+  React.useEffect(() => {
+    void fetchList(address);
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void fetchList(address, true);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [address, fetchList]);
+
+  /* When a logged-in user lands on / generates / changes to an
+     address, claim it to their account automatically so it is saved
+     securely and becomes owner-only. Invisible — no UI on this page. */
   const claimAttemptedFor = React.useRef<string>("");
   React.useEffect(() => {
     if (!user) return;
@@ -258,23 +440,14 @@ export function TempMailApp({
     });
   }, [user, address, claimAddress]);
 
-  /* Scroll to the saved-addresses panel when arriving via #my-addresses. */
+  /* "My Addresses" in the header menu links to /#my-addresses: open
+     the Change Email modal, where the account's saved list now lives. */
   React.useEffect(() => {
     if (window.location.hash === "#my-addresses") {
-      document
-        .getElementById("my-addresses")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      setChangeOpen(true);
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
   }, [user, saved.length]);
-
-  /* Initial load + 5s auto-refresh polling. No sounds, ever. */
-  React.useEffect(() => {
-    void fetchList(address);
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") void fetchList(address, true);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [address, fetchList]);
 
   const openMessage = async (id: string) => {
     setSelectedId(id);
@@ -312,7 +485,6 @@ export function TempMailApp({
         setSelectedId(null);
         setFullMessage(null);
       }
-      setChecked(new Set());
       await fetchList(address, true);
     } finally {
       setBusy(false);
@@ -365,15 +537,13 @@ export function TempMailApp({
     switchTo(n);
   };
 
-  const allChecked = messages.length > 0 && checked.size === messages.length;
-  const toggleCheck = (id: string) => {
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
+  const unreadCount = messages.filter((m) => !readIds.has(m.id)).length;
+
+  /* Merge rule for the Change Email modal: an address saved to the
+     account is listed once — under "Saved to your account" — and is
+     not duplicated in the browser recents list. */
+  const savedSet = new Set(saved.map((s) => s.address));
+  const visibleRecents = user ? recents.filter((r) => !savedSet.has(r.address)) : recents;
 
   return (
     <div className="pb-6 pt-4">
@@ -464,122 +634,6 @@ export function TempMailApp({
         </div>
       </section>
 
-      {/* ── My Saved Addresses (v3 accounts) ─────────────────────── */}
-      {!authLoading &&
-        (user ? (
-          <section
-            id="my-addresses"
-            className="mt-5 scroll-mt-6 rounded-[1.75rem] bg-white/95 px-5 py-5 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066] sm:px-7"
-          >
-            <h2 className="flex flex-wrap items-center gap-2 text-base font-extrabold tracking-tight text-[#0a2a52] dark:text-white">
-              <Bookmark className="h-5 w-5 text-[#16a34a]" />
-              My Saved Addresses
-              <span className="rounded-full bg-[#eafaf0] px-2.5 py-0.5 text-xs font-extrabold text-[#12963c] ring-1 ring-[#bfe9cd] dark:bg-[#0e3524] dark:text-[#4ade80] dark:ring-[#1d5c3a]">
-                {saved.length}
-              </span>
-            </h2>
-            <p className="mt-1 text-sm text-[#5b7292] dark:text-[#9db8d4]">
-              Saved to <strong>{user.email}</strong> — only you can open these inboxes, on any
-              device. New addresses you open while logged in are saved automatically.
-            </p>
-            {saved.length === 0 ? (
-              <p className="mt-3 rounded-2xl bg-[#f2f8fe] px-4 py-3 text-sm font-semibold text-[#33567d] ring-1 ring-[#e3eefc] dark:bg-[#0e2a4a] dark:text-[#cfe4fb] dark:ring-[#1d4066]">
-                No saved addresses yet — the address above is being saved to your account now.
-              </p>
-            ) : (
-              <ul className="mt-3 divide-y divide-[#eef5fd] dark:divide-[#14304f]">
-                {saved.map((item) => {
-                  const isCurrent = item.address === address;
-                  const local = item.address.split("@")[0];
-                  return (
-                    <li
-                      key={item.address}
-                      className={cn(
-                        "flex flex-wrap items-center gap-2 py-2.5",
-                        isCurrent && "rounded-xl bg-[#eafaf0]/60 px-2 dark:bg-[#0e3524]/50",
-                      )}
-                    >
-                      <Lock className="h-4 w-4 shrink-0 text-[#16a34a]" aria-label="Private to your account" />
-                      <span className="min-w-40 flex-1">
-                        <span className="block break-all text-sm font-bold text-[#0a2a52] dark:text-white">
-                          {item.address}
-                          {isCurrent && (
-                            <span className="ml-2 rounded-full bg-[#16a34a] px-2 py-0.5 align-middle text-[11px] font-extrabold text-white">
-                              OPEN NOW
-                            </span>
-                          )}
-                        </span>
-                        <span className="block text-xs text-[#5b7292] dark:text-[#9db8d4]">
-                          Saved {new Date(item.createdAt).toLocaleDateString(undefined, {
-                            year: "numeric",
-                            month: "short",
-                            day: "numeric",
-                          })}
-                        </span>
-                      </span>
-                      <span className="flex shrink-0 gap-1.5">
-                        <button
-                          type="button"
-                          disabled={isCurrent}
-                          onClick={() => switchTo(local)}
-                          className="min-h-11 rounded-full bg-[#0b6ae0] px-3.5 py-2 text-xs font-bold text-white transition hover:brightness-105 disabled:opacity-40 sm:min-h-0"
-                        >
-                          Open
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void copyText(item.address)}
-                          className="grid min-h-11 w-11 place-items-center rounded-full text-[#0b6ae0] ring-1 ring-[#d5e5f6] transition hover:bg-[#eef5fd] dark:ring-[#1d4066] dark:hover:bg-[#123258] sm:min-h-0 sm:w-auto sm:px-3"
-                          aria-label={`Copy ${item.address}`}
-                        >
-                          <Copy className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={unsaveBusy === item.address}
-                          onClick={async () => {
-                            setUnsaveBusy(item.address);
-                            await unclaimAddress(item.address);
-                            setUnsaveBusy(null);
-                          }}
-                          className="grid min-h-11 w-11 place-items-center rounded-full text-[#f43f3f] ring-1 ring-[#f6d5d5] transition hover:bg-[#fff1f1] disabled:opacity-50 dark:ring-[#5c2a2a] dark:hover:bg-[#3a1620] sm:min-h-0 sm:w-auto sm:px-3"
-                          aria-label={`Remove ${item.address} from my account`}
-                          title="Unsave — the address becomes public again"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        ) : (
-          <section className="mt-5 flex flex-col gap-3 rounded-[1.75rem] bg-gradient-to-r from-[#e3f0fd] to-[#eafaf0] px-5 py-4 shadow-lg shadow-blue-900/5 ring-1 ring-white dark:from-[#123258] dark:to-[#0e3524] dark:ring-[#1d4066] sm:flex-row sm:flex-wrap sm:items-center sm:px-7">
-            <Lock className="h-8 w-8 shrink-0 text-[#16a34a]" />
-            <p className="min-w-0 flex-1 text-sm text-[#33567d] dark:text-[#cfe4fb] sm:min-w-52">
-              <strong className="text-[#0a2a52] dark:text-white">Keep this address yours.</strong>{" "}
-              Sign up free and every address you create is saved securely to your account — only
-              you can open its inbox, even after logging out and back in on another device.
-            </p>
-            <span className="flex gap-2">
-              <Link
-                to="/signup"
-                className="flex min-h-11 items-center rounded-full bg-gradient-to-b from-[#2bc45a] to-[#16a34a] px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-green-500/30 transition hover:brightness-105"
-              >
-                Sign Up Free
-              </Link>
-              <Link
-                to="/login"
-                className="flex min-h-11 items-center rounded-full px-4 py-2.5 text-sm font-bold text-[#0a2a52] ring-1 ring-[#c9def5] transition hover:bg-white/70 dark:text-white dark:ring-[#1d4066] dark:hover:bg-[#123258]"
-              >
-                Log in
-              </Link>
-            </span>
-          </section>
-        ))}
-
       {/* ── Inbox card ───────────────────────────────────────────── */}
       <section className="mt-5 overflow-hidden rounded-[1.75rem] bg-white/95 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e3eefc] px-5 py-4 dark:border-[#1d4066] sm:px-7">
@@ -595,37 +649,12 @@ export function TempMailApp({
               <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
             </button>
           </h2>
-          <div className="flex items-center gap-3">
-            {checked.size > 0 && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void deleteMessages([...checked])}
-                className="flex items-center gap-1.5 rounded-full bg-[#f43f3f] px-3.5 py-2 text-sm font-bold text-white shadow-sm transition hover:brightness-105 disabled:opacity-50"
-              >
-                <Trash2 className="h-4 w-4" /> Delete Selected ({checked.size})
-              </button>
-            )}
-            <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#33567d] dark:text-[#cfe4fb]">
-              <input
-                type="checkbox"
-                checked={allChecked}
-                onChange={(e) =>
-                  setChecked(e.target.checked ? new Set(messages.map((m) => m.id)) : new Set())
-                }
-                className="h-5 w-5 rounded accent-[#0b6ae0]"
-              />
-              Select All
-            </label>
-            <button
-              type="button"
-              disabled={busy || messages.length === 0}
-              onClick={() => void deleteMessages(messages.map((m) => m.id))}
-              className="flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-bold text-[#33567d] ring-1 ring-[#d5e5f6] transition hover:bg-[#eef5fd] disabled:opacity-50 dark:text-[#cfe4fb] dark:ring-[#1d4066] dark:hover:bg-[#123258]"
-            >
-              <Trash2 className="h-4 w-4" /> Clear All
-            </button>
-          </div>
+          {unreadCount > 0 && (
+            <span className="flex items-center gap-1.5 rounded-full bg-[#e9f3fe] px-3 py-1.5 text-xs font-extrabold text-[#0b6ae0] ring-1 ring-[#d5e5f6] dark:bg-[#123258] dark:text-[#5ea9fb] dark:ring-[#1d4066]">
+              <span className="h-2 w-2 rounded-full bg-[#0b6ae0] dark:bg-[#5ea9fb]" />
+              {unreadCount} unread
+            </span>
+          )}
         </div>
 
         {claimedByOther ? (
@@ -638,8 +667,8 @@ export function TempMailApp({
             </h3>
             <p className="mx-auto mt-1 max-w-md text-[#5b7292] dark:text-[#9db8d4]">
               <strong className="break-all">{address}</strong> is saved to an account, so only its
-              owner can read this inbox. Log in as the owner, or tap “Change Email” to use a
-              different address.
+              owner can read this inbox. Log in as the owner (you will find Log in in the menu),
+              or tap “Change Email” to use a different address.
             </p>
           </div>
         ) : loading && messages.length === 0 ? (
@@ -657,6 +686,9 @@ export function TempMailApp({
             <p className="mt-1 text-[#5b7292] dark:text-[#9db8d4]">
               Your inbox is empty. Check back later for new emails.
             </p>
+            <p className="mt-1 text-sm text-[#7d93af] dark:text-[#7d9cbd]">
+              New mail appears here on its own — this inbox refreshes automatically.
+            </p>
           </div>
         ) : (
           <div className="grid lg:grid-cols-[380px_1fr]">
@@ -667,46 +699,51 @@ export function TempMailApp({
                 const isRead = readIds.has(m.id);
                 return (
                   <li key={m.id}>
-                    <div
+                    <button
+                      type="button"
+                      onClick={() => void openMessage(m.id)}
                       className={cn(
-                        "flex w-full items-start gap-3 px-4 py-3.5 text-left transition hover:bg-[#f2f8fe] dark:hover:bg-[#0e2a4a]",
-                        selectedId === m.id && "bg-[#e9f3fe] dark:bg-[#123258]",
+                        "flex w-full items-start gap-3 px-4 py-4 text-left transition hover:bg-[#f2f8fe] dark:hover:bg-[#0e2a4a] sm:px-5",
+                        selectedId === m.id &&
+                          "bg-[#e9f3fe] shadow-[inset_3px_0_0_0_#0b6ae0] dark:bg-[#123258]",
                       )}
                     >
-                      <input
-                        type="checkbox"
-                        aria-label={`Select message: ${m.subject}`}
-                        checked={checked.has(m.id)}
-                        onChange={() => toggleCheck(m.id)}
-                        className="mt-2.5 h-5 w-5 shrink-0 accent-[#0b6ae0]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => void openMessage(m.id)}
-                        className="flex min-w-0 flex-1 items-start gap-3 text-left"
-                      >
-                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2f8ff7] to-[#0b6ae0] text-sm font-extrabold text-white">
+                        <span
+                          className={cn(
+                            "grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2f8ff7] to-[#0b6ae0] text-sm font-extrabold text-white shadow-sm shadow-blue-500/25",
+                            !isRead && "ring-2 ring-[#0b6ae0]/30 ring-offset-2 ring-offset-white dark:ring-offset-[#0c2542]",
+                          )}
+                        >
                           {senderInitials(sender.name)}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="flex items-baseline justify-between gap-2">
-                            <span className={cn("truncate text-sm text-[#0a2a52] dark:text-white", isRead ? "font-semibold" : "font-extrabold")}>
-                              {sender.name}
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              {!isRead && (
+                                <span className="h-2 w-2 shrink-0 rounded-full bg-[#0b6ae0]" aria-label="Unread" />
+                              )}
+                              <span className={cn("truncate text-sm text-[#0a2a52] dark:text-white", isRead ? "font-semibold" : "font-extrabold")}>
+                                {sender.name}
+                              </span>
                             </span>
                             <span className="shrink-0 text-xs text-[#5b7292] dark:text-[#9db8d4]">
                               {formatRelativeTime(m.date)}
                             </span>
                           </span>
-                          <span className={cn("mt-0.5 flex items-center gap-1.5 truncate text-sm text-[#33567d] dark:text-[#cfe4fb]", isRead ? "font-medium" : "font-bold")}>
-                            {m.subject}
-                            {m.hasAttachments && <Paperclip className="h-3.5 w-3.5 shrink-0 text-[#5b7292]" />}
+                          <span className={cn("mt-0.5 flex items-center gap-1.5 text-sm text-[#33567d] dark:text-[#cfe4fb]", isRead ? "font-medium" : "font-bold")}>
+                            <span className="truncate">{m.subject}</span>
+                            {m.hasAttachments && (
+                              <span className="flex shrink-0 items-center gap-0.5 text-xs font-bold text-[#5b7292] dark:text-[#9db8d4]">
+                                <Paperclip className="h-3.5 w-3.5" />
+                                {(m.attachmentCount ?? 0) > 1 ? m.attachmentCount : null}
+                              </span>
+                            )}
                           </span>
-                          <span className="mt-0.5 block truncate text-[13px] text-[#5b7292] dark:text-[#9db8d4]">
+                          <span className="mt-0.5 block truncate text-[13px] leading-relaxed text-[#5b7292] dark:text-[#9db8d4]">
                             {m.snippet}
                           </span>
                         </span>
-                      </button>
-                    </div>
+                    </button>
                   </li>
                 );
               })}
@@ -727,106 +764,80 @@ export function TempMailApp({
                   <p className="mt-3 font-semibold">Loading message…</p>
                 </div>
               ) : fullMessage ? (
-                <article className="px-5 py-5 sm:px-6">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="text-lg font-extrabold text-[#0a2a52] dark:text-white">
-                      {fullMessage.subject}
-                    </h3>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void deleteMessages([fullMessage.id])}
-                      aria-label="Delete this message"
-                      className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#f43f3f] ring-1 ring-[#f6d5d5] transition hover:bg-[#fff1f1] disabled:opacity-50 dark:ring-[#5c2a2a] dark:hover:bg-[#3a1620]"
-                    >
-                      <Trash2 className="h-4.5 w-4.5" />
-                    </button>
-                  </div>
-                  <p className="mt-1.5 text-sm text-[#5b7292] dark:text-[#9db8d4]">
-                    From <span className="font-semibold text-[#33567d] dark:text-[#cfe4fb]">{fullMessage.from}</span>
-                    {" · "}
-                    {new Date(fullMessage.date).toLocaleString()}
-                  </p>
+                <article className="px-5 py-5 sm:px-7 sm:py-6">
+                  {/* Mobile: back to the list */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedId(null);
+                      setFullMessage(null);
+                    }}
+                    className="mb-4 flex min-h-11 items-center gap-1 rounded-full px-3 py-2 text-sm font-bold text-[#0b6ae0] ring-1 ring-[#d5e5f6] transition hover:bg-[#eef5fd] dark:ring-[#1d4066] dark:hover:bg-[#123258] lg:hidden"
+                  >
+                    <ChevronLeft className="h-4.5 w-4.5" /> Back to inbox
+                  </button>
+
+                  <h3 className="text-xl font-extrabold leading-snug tracking-tight text-[#0a2a52] dark:text-white sm:text-2xl">
+                    {fullMessage.subject}
+                  </h3>
+
+                  {/* Sender header card */}
+                  {(() => {
+                    const sender = parseSender(fullMessage.from);
+                    return (
+                      <div className="mt-4 flex items-start gap-3 rounded-2xl bg-[#f2f8fe] p-3.5 ring-1 ring-[#e3eefc] dark:bg-[#0e2a4a] dark:ring-[#1d4066] sm:p-4">
+                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2f8ff7] to-[#0b6ae0] text-sm font-extrabold text-white shadow-sm shadow-blue-500/25">
+                          {senderInitials(sender.name)}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[15px] font-extrabold text-[#0a2a52] dark:text-white">
+                            {sender.name}
+                          </p>
+                          <p className="break-all text-[13px] text-[#5b7292] dark:text-[#9db8d4]">
+                            {sender.email}
+                          </p>
+                          <p className="mt-1 text-xs text-[#7d93af] dark:text-[#7d9cbd]">
+                            To <span className="font-semibold">{address}</span>
+                            {" · "}
+                            {new Date(fullMessage.date).toLocaleString(undefined, {
+                              weekday: "short",
+                              year: "numeric",
+                              month: "short",
+                              day: "numeric",
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void deleteMessages([fullMessage.id])}
+                          aria-label="Delete this message"
+                          title="Delete this message"
+                          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[#f43f3f] shadow-sm ring-1 ring-[#f6d5d5] transition hover:bg-[#fff1f1] disabled:opacity-50 dark:bg-[#0c2542] dark:ring-[#5c2a2a] dark:hover:bg-[#3a1620]"
+                        >
+                          <Trash2 className="h-4.5 w-4.5" />
+                        </button>
+                      </div>
+                    );
+                  })()}
 
                   {fullMessage.attachments && fullMessage.attachments.length > 0 && (
-                    <div className="mt-4 rounded-2xl bg-[#f2f8fe] p-4 ring-1 ring-[#e3eefc] dark:bg-[#0e2a4a] dark:ring-[#1d4066]">
-                      <p className="flex items-center gap-2 text-sm font-extrabold text-[#0a2a52] dark:text-white">
-                        <Paperclip className="h-4 w-4" /> Attachments ({fullMessage.attachments.length})
-                      </p>
-                      <div className="mt-3 space-y-3">
-                        {fullMessage.attachments.map((att, i) => {
-                          const Icon = att.contentType.startsWith("image/")
-                            ? FileImage
-                            : att.contentType.startsWith("video/")
-                              ? FileVideo
-                              : att.contentType.startsWith("audio/")
-                                ? FileAudio
-                                : att.contentType === "application/pdf" || att.contentType.startsWith("text/")
-                                  ? FileText
-                                  : File;
-                          return (
-                            <div key={i} className="rounded-xl bg-white p-3 ring-1 ring-[#e3eefc] dark:bg-[#0c2542] dark:ring-[#1d4066]">
-                              <div className="flex flex-wrap items-center gap-3">
-                                <Icon className="h-6 w-6 shrink-0 text-[#0b6ae0]" />
-                                <div className="min-w-0 flex-1">
-                                  <p className="truncate text-sm font-bold text-[#0a2a52] dark:text-white">{att.filename}</p>
-                                  <p className="text-xs text-[#5b7292] dark:text-[#9db8d4]">
-                                    {att.contentType} · {formatBytes(att.size)}
-                                  </p>
-                                </div>
-                                {att.stored && att.url ? (
-                                  <span className="flex gap-2">
-                                    <a
-                                      href={att.url}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      className="flex items-center gap-1 rounded-full bg-[#eef5fd] px-3 py-1.5 text-xs font-bold text-[#0b6ae0] ring-1 ring-[#d5e5f6] transition hover:bg-[#dcecfb] dark:bg-[#123258] dark:ring-[#1d4066]"
-                                    >
-                                      <Eye className="h-3.5 w-3.5" /> View
-                                    </a>
-                                    <a
-                                      href={`${att.url}&download=1`}
-                                      className="flex items-center gap-1 rounded-full bg-[#0b6ae0] px-3 py-1.5 text-xs font-bold text-white transition hover:brightness-105"
-                                    >
-                                      <Download className="h-3.5 w-3.5" /> Download
-                                    </a>
-                                  </span>
-                                ) : (
-                                  <span className="text-xs font-semibold text-[#b45309]">
-                                    Too large to store — metadata only
-                                  </span>
-                                )}
-                              </div>
-                              {att.stored && att.url && att.contentType.startsWith("image/") && (
-                                <img
-                                  src={att.url}
-                                  alt={att.filename}
-                                  className="mt-3 max-h-72 rounded-lg object-contain ring-1 ring-[#e3eefc]"
-                                />
-                              )}
-                              {att.stored && att.url && att.contentType.startsWith("video/") && (
-                                <video src={att.url} controls className="mt-3 max-h-72 w-full rounded-lg" />
-                              )}
-                              {att.stored && att.url && att.contentType.startsWith("audio/") && (
-                                <audio src={att.url} controls className="mt-3 w-full" />
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
+                    <ReaderAttachments attachments={fullMessage.attachments} />
                   )}
 
-                  <div className="mt-4 overflow-hidden rounded-2xl ring-1 ring-[#e3eefc] dark:ring-[#1d4066]">
+                  {/* Body */}
+                  <div className="mt-5 overflow-hidden rounded-3xl shadow-sm ring-1 ring-[#e3eefc] dark:ring-[#1d4066]">
                     {fullMessage.html ? (
                       <iframe
                         title="Email content"
                         sandbox="allow-popups allow-popups-to-escape-sandbox"
                         srcDoc={buildEmailSrcDoc(fullMessage.html)}
-                        className="h-[420px] w-full bg-white"
+                        className="h-[440px] w-full bg-white"
                       />
                     ) : (
-                      <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap bg-white p-4 text-sm text-[#203d5f] dark:bg-[#0a2038] dark:text-[#cfe4fb]">
+                      <pre className="max-h-[440px] overflow-auto whitespace-pre-wrap bg-white p-5 text-[15px] leading-relaxed text-[#203d5f] dark:bg-[#0a2038] dark:text-[#cfe4fb] sm:p-6">
                         {fullMessage.body}
                       </pre>
                     )}
@@ -841,40 +852,6 @@ export function TempMailApp({
           </div>
         )}
       </section>
-
-      {/* ── Recent inboxes ───────────────────────────────────────── */}
-      {recents.length > 1 && (
-        <section className="mt-5 rounded-[1.75rem] bg-white/80 px-5 py-4 shadow-lg shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066] sm:px-7">
-          <h3 className="text-sm font-extrabold uppercase tracking-wide text-[#33567d] dark:text-[#9db8d4]">
-            Recent inboxes
-          </h3>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {recents.map((r) => (
-              <span
-                key={r.address}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-full py-1.5 pl-3.5 pr-1.5 text-sm font-semibold ring-1",
-                  r.address === address
-                    ? "bg-[#0b6ae0] text-white ring-[#0b6ae0]"
-                    : "bg-[#eef5fd] text-[#0a2a52] ring-[#d5e5f6] dark:bg-[#123258] dark:text-[#cfe4fb] dark:ring-[#1d4066]",
-                )}
-              >
-                <button type="button" onClick={() => switchTo(r.localPart)}>
-                  {r.address}
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Remove ${r.address}`}
-                  onClick={() => setRecents(removeRecentInbox(r.address))}
-                  className="grid h-6 w-6 place-items-center rounded-full hover:bg-black/10"
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-          </div>
-        </section>
-      )}
 
       {/* ── Feature strip ────────────────────────────────────────── */}
       <section className="mt-5 flex flex-wrap items-stretch gap-x-2 gap-y-4 rounded-[1.75rem] bg-white/90 px-6 py-5 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066]">
@@ -989,10 +966,219 @@ export function TempMailApp({
                     </span>
                   </button>
                 </div>
+
+                {/* Recent addresses — kept in this browser (localStorage),
+                    tap to switch back, copy, or remove. */}
+                {visibleRecents.length > 0 && (
+                  <div className="mt-5">
+                    <p className="flex items-center gap-1.5 text-sm font-bold text-[#33567d] dark:text-[#cfe4fb]">
+                      <History className="h-4 w-4 text-[#16a34a]" /> Recent addresses
+                      <span className="rounded-full bg-[#eafaf0] px-2 py-0.5 text-[11px] font-extrabold text-[#12963c] ring-1 ring-[#bfe9cd] dark:bg-[#0e3524] dark:text-[#4ade80] dark:ring-[#1d5c3a]">
+                        {visibleRecents.length}
+                      </span>
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Saved in this browser only — tap an address to switch back to its inbox.
+                    </p>
+                    <ul className="mt-2.5 max-h-48 space-y-2 overflow-y-auto pr-0.5">
+                      {visibleRecents.map((r) => {
+                        const isCurrent = r.address === address;
+                        return (
+                          <li
+                            key={r.address}
+                            className={cn(
+                              "flex items-center gap-1.5 rounded-2xl p-1.5 ring-1 transition",
+                              isCurrent
+                                ? "bg-[#eafaf0] ring-[#bfe9cd] dark:bg-[#0e3524] dark:ring-[#1d5c3a]"
+                                : "bg-[#f2f8fe] ring-[#e3eefc] hover:bg-[#e9f3fe] hover:ring-[#c9def5] dark:bg-[#0e2a4a] dark:ring-[#1d4066] dark:hover:bg-[#123258]",
+                            )}
+                          >
+                            <button
+                              type="button"
+                              disabled={isCurrent}
+                              onClick={() => {
+                                switchTo(r.localPart);
+                                setChangeOpen(false);
+                              }}
+                              className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 py-1 text-left disabled:cursor-default"
+                              aria-label={isCurrent ? `Current address ${r.address}` : `Switch to ${r.address}`}
+                            >
+                              <span
+                                className={cn(
+                                  "grid h-9 w-9 shrink-0 place-items-center rounded-full text-white shadow-sm",
+                                  isCurrent
+                                    ? "bg-gradient-to-br from-[#2bc45a] to-[#16a34a] shadow-green-500/25"
+                                    : "bg-gradient-to-br from-[#2f8ff7] to-[#0b6ae0] shadow-blue-500/25",
+                                )}
+                              >
+                                <Mail className="h-4.5 w-4.5" />
+                              </span>
+                              <span className="min-w-0">
+                                <span className="block truncate text-sm font-bold text-[#0a2a52] dark:text-white">
+                                  {r.address}
+                                </span>
+                                <span className="block text-xs text-[#5b7292] dark:text-[#9db8d4]">
+                                  {isCurrent ? "Open now" : "Tap to switch"}
+                                </span>
+                              </span>
+                              {isCurrent && (
+                                <span className="ml-auto shrink-0 rounded-full bg-[#16a34a] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">
+                                  Current
+                                </span>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (await copyText(r.address)) {
+                                  setCopiedRecent(r.address);
+                                  setTimeout(() => setCopiedRecent(null), 1800);
+                                }
+                              }}
+                              aria-label={`Copy ${r.address}`}
+                              title="Copy address"
+                              className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#0b6ae0] transition hover:bg-white hover:shadow-sm dark:hover:bg-[#0c2542]"
+                            >
+                              {copiedRecent === r.address ? (
+                                <Check className="h-4.5 w-4.5 text-[#16a34a]" />
+                              ) : (
+                                <Copy className="h-4.5 w-4.5" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setRecents(removeRecentInbox(r.address))}
+                              aria-label={`Remove ${r.address} from recents`}
+                              title="Remove from recents"
+                              className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#5b7292] transition hover:bg-white hover:text-[#f43f3f] hover:shadow-sm dark:text-[#9db8d4] dark:hover:bg-[#0c2542]"
+                            >
+                              <X className="h-4.5 w-4.5" />
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Saved to your account — logged-in users only. The
+                    account's saved list lives here in the modal; there is
+                    deliberately no saved-addresses panel on the page. */}
+                {user && (
+                  <div className="mt-5">
+                    <p className="flex items-center gap-1.5 text-sm font-bold text-[#33567d] dark:text-[#cfe4fb]">
+                      <Lock className="h-4 w-4 text-[#16a34a]" /> Saved to your account
+                      <span className="rounded-full bg-[#eafaf0] px-2 py-0.5 text-[11px] font-extrabold text-[#12963c] ring-1 ring-[#bfe9cd] dark:bg-[#0e3524] dark:text-[#4ade80] dark:ring-[#1d5c3a]">
+                        {saved.length}
+                      </span>
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Saved to {user.email} — only you can open these inboxes, on any device.
+                      Addresses you open while logged in are saved automatically.
+                    </p>
+                    {saved.length === 0 ? (
+                      <p className="mt-2.5 rounded-2xl bg-[#f2f8fe] px-4 py-3 text-sm font-semibold text-[#33567d] ring-1 ring-[#e3eefc] dark:bg-[#0e2a4a] dark:text-[#cfe4fb] dark:ring-[#1d4066]">
+                        No saved addresses yet — the address above is being saved to your account now.
+                      </p>
+                    ) : (
+                      <ul className="mt-2.5 max-h-48 space-y-2 overflow-y-auto pr-0.5">
+                        {saved.map((item) => {
+                          const isCurrent = item.address === address;
+                          const local = item.address.split("@")[0];
+                          return (
+                            <li
+                              key={item.address}
+                              className={cn(
+                                "flex items-center gap-1.5 rounded-2xl p-1.5 ring-1 transition",
+                                isCurrent
+                                  ? "bg-[#eafaf0] ring-[#bfe9cd] dark:bg-[#0e3524] dark:ring-[#1d5c3a]"
+                                  : "bg-[#f2f8fe] ring-[#e3eefc] hover:bg-[#e9f3fe] hover:ring-[#c9def5] dark:bg-[#0e2a4a] dark:ring-[#1d4066] dark:hover:bg-[#123258]",
+                              )}
+                            >
+                              <button
+                                type="button"
+                                disabled={isCurrent}
+                                onClick={() => {
+                                  switchTo(local);
+                                  setChangeOpen(false);
+                                }}
+                                className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 py-1 text-left disabled:cursor-default"
+                                aria-label={isCurrent ? `Current address ${item.address}` : `Switch to ${item.address}`}
+                              >
+                                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2bc45a] to-[#16a34a] text-white shadow-sm shadow-green-500/25">
+                                  <Lock className="h-4.5 w-4.5" />
+                                </span>
+                                <span className="min-w-0">
+                                  <span className="block truncate text-sm font-bold text-[#0a2a52] dark:text-white">
+                                    {item.address}
+                                  </span>
+                                  <span className="block text-xs text-[#5b7292] dark:text-[#9db8d4]">
+                                    {isCurrent
+                                      ? "Open now"
+                                      : `Saved ${new Date(item.createdAt).toLocaleDateString(undefined, {
+                                          year: "numeric",
+                                          month: "short",
+                                          day: "numeric",
+                                        })}`}
+                                  </span>
+                                </span>
+                                {isCurrent && (
+                                  <span className="ml-auto shrink-0 rounded-full bg-[#16a34a] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">
+                                    Current
+                                  </span>
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (await copyText(item.address)) {
+                                    setCopiedRecent(item.address);
+                                    setTimeout(() => setCopiedRecent(null), 1800);
+                                  }
+                                }}
+                                aria-label={`Copy ${item.address}`}
+                                title="Copy address"
+                                className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#0b6ae0] transition hover:bg-white hover:shadow-sm dark:hover:bg-[#0c2542]"
+                              >
+                                {copiedRecent === item.address ? (
+                                  <Check className="h-4.5 w-4.5 text-[#16a34a]" />
+                                ) : (
+                                  <Copy className="h-4.5 w-4.5" />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={unsaveBusy === item.address}
+                                onClick={async () => {
+                                  setUnsaveBusy(item.address);
+                                  await unclaimAddress(item.address);
+                                  setUnsaveBusy(null);
+                                }}
+                                aria-label={`Remove ${item.address} from my account`}
+                                title="Unsave — the address becomes public again"
+                                className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#5b7292] transition hover:bg-white hover:text-[#f43f3f] hover:shadow-sm disabled:opacity-50 dark:text-[#9db8d4] dark:hover:bg-[#0c2542]"
+                              >
+                                <Trash2 className="h-4.5 w-4.5" />
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                )}
+
+                {!user && (
+                  <p className="mt-4 text-xs text-muted-foreground">
+                    Want your addresses on every device? Log in or sign up from the menu —
+                    addresses you open while logged in are saved privately to your account.
+                  </p>
+                )}
+
                 <p className="mt-4 flex items-start gap-1.5 text-xs text-muted-foreground">
                   <ChevronLeft className="hidden" />
-                  Tip: an address you used before can be reopened any time by typing the same name
-                  here — mail is stored by address, not by browser.
+                  Tip: an address you used before can be reopened any time — pick it under
+                  Recent addresses, or type the same name again. Mail is stored by address.
                 </p>
               </Modal.Body>
               <Modal.Footer className="justify-end gap-3">

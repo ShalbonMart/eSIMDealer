@@ -10,16 +10,18 @@
  * FAQ section, footer Navigate/Legal/Tools columns.
  *
  * Truthfulness rules kept: no auto-delete anywhere (mail stays until
- * the user deletes it), no signup needed, account-claimed addresses
- * are owner-only.
+ * the user deletes it), no signup or account needed — the current
+ * address is remembered in the visitor's own browser.
  */
+import { Accordion } from "@heroui/react";
+import { FAQS } from "~/lib/faqs";
 import {
   Archive,
   Clock3,
   Copy,
   EyeOff,
+  History,
   Inbox,
-  Lock,
   MailOpen,
   RefreshCw,
   Send,
@@ -56,13 +58,13 @@ const FEATURES: { icon: LucideIcon; color: string; title: string; body: string }
     icon: EyeOff,
     color: "text-[#0b6ae0]",
     title: "Anonymous",
-    body: "No name, no account. Your address works without signing up or sharing anything about you.",
+    body: "No name, no sign-up. Your address works without an account, and without sharing anything about you.",
   },
   {
     icon: Sparkles,
     color: "text-[#16a34a]",
     title: "Free",
-    body: "Free to use — open the page and you already have an inbox. No account, no password.",
+    body: "Free to use — open the page and you already have an inbox. No account needed, no password.",
   },
   {
     icon: ShieldCheck,
@@ -83,10 +85,10 @@ const FEATURES: { icon: LucideIcon; color: string; title: string; body: string }
     body: "No auto-delete. Your mail stays in the inbox until you decide to delete it.",
   },
   {
-    icon: Lock,
+    icon: History,
     color: "text-[#16a34a]",
-    title: "Private",
-    body: "Addresses saved to your account are locked to you — nobody else can open that inbox.",
+    title: "Remembered for you",
+    body: "Your current address is saved in your own browser, so a refresh — or coming back tomorrow — keeps the same inbox. No account needed.",
   },
 ];
 
@@ -154,5 +156,39 @@ export function HomeSections() {
         </p>
       </section>
     </>
+  );
+}
+
+/**
+ * Homepage FAQ section (v8.1) — same shared answers as the /faq page,
+ * in an accordion card under the feature sections.
+ */
+export function FaqSection() {
+  return (
+    <section className="mx-auto mt-10 w-full max-w-4xl pb-4">
+      <div className="rounded-[1.75rem] bg-white/95 p-6 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066] sm:p-8">
+        <h2 className="text-center text-2xl font-extrabold tracking-tight text-[#0a2a52] dark:text-white">
+          Frequently Asked Questions
+        </h2>
+        <p className="mt-1 text-center text-[#5b7292] dark:text-[#9db8d4]">
+          Everything about the eSIMDealer.net temporary email service.
+        </p>
+        <Accordion className="mt-4" allowsMultipleExpanded>
+          {FAQS.map(({ q, a }) => (
+            <Accordion.Item key={q}>
+              <Accordion.Heading>
+                <Accordion.Trigger className="font-bold text-[#0a2a52] dark:text-white">
+                  {q}
+                  <Accordion.Indicator />
+                </Accordion.Trigger>
+              </Accordion.Heading>
+              <Accordion.Panel>
+                <Accordion.Body className="text-[#33567d] dark:text-[#cfe4fb]">{a}</Accordion.Body>
+              </Accordion.Panel>
+            </Accordion.Item>
+          ))}
+        </Accordion>
+      </div>
+    </section>
   );
 }

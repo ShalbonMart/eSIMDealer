@@ -96,7 +96,13 @@ const NAV = [
   { to: "/contact", label: "Contact", icon: Mail, end: false },
 ] as const;
 
-/** Auth cluster for the desktop header + the mobile menu. */
+/**
+ * Account cluster — lives ONLY inside the menu (hamburger) dropdown, on
+ * every screen size (user requirement): the header bar and the tempmail
+ * page itself never show Log in / Sign Up buttons or account panels.
+ * Logged out: Log in / Sign Up. Logged in: email chip, My Addresses,
+ * Log out.
+ */
 function AuthActions({ onNavigate, stacked = false }: { onNavigate?: () => void; stacked?: boolean }) {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
@@ -191,26 +197,25 @@ export function Header() {
               </NavLink>
             ))}
           </nav>
-          <div className="hidden lg:block">
-            <AuthActions />
-          </div>
           <ThemeToggle />
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/90 text-[#0a2a52] shadow-md shadow-blue-900/5 ring-1 ring-[#d5e5f6] transition hover:bg-[#eef5fd] dark:bg-[#0c2542] dark:text-white dark:ring-[#1d4066] lg:hidden"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/90 text-[#0a2a52] shadow-md shadow-blue-900/5 ring-1 ring-[#d5e5f6] transition hover:bg-[#eef5fd] dark:bg-[#0c2542] dark:text-white dark:ring-[#1d4066]"
           >
             {menuOpen ? <X className="h-5.5 w-5.5" /> : <Menu className="h-5.5 w-5.5" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile menu — nav + auth actions */}
+      {/* Menu dropdown (all screen sizes) — nav + account actions.
+          This is the ONLY place account access appears: Log in / Sign Up
+          when logged out; email, My Addresses and Log out when logged in. */}
       {menuOpen && (
-        <div className="mt-3 rounded-3xl bg-white/95 p-3 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066] lg:hidden">
-          <nav className="grid gap-1" aria-label="Mobile">
+        <div className="mt-3 rounded-3xl bg-white/95 p-3 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066] lg:ml-auto lg:max-w-md">
+          <nav className="grid gap-1" aria-label="Menu">
             {NAV.map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
