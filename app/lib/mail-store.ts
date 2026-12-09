@@ -1,5 +1,5 @@
 import { TEMPMAIL_DOMAINS, escapeRegExp } from "~/lib/domains";
-import type { StoredMessage } from "~/lib/tempmail";
+import type { StoredAttachmentMeta, StoredMessage } from "~/lib/tempmail";
 import type { MailKVNamespace } from "~/lib/cloudflare-env";
 
 /**
@@ -47,6 +47,48 @@ export function attachmentUrlFor(address: string, messageId: string, index: numb
     `/api/tempmail/attachment?address=${encodeURIComponent(address)}` +
     `&id=${encodeURIComponent(messageId)}&index=${index}`
   );
+}
+
+/**
+ * Point every inline-image reference in a message's HTML at the stored
+ * attachment endpoint, so inline images (carrier eSIM QR codes are the
+ * classic case) render in the reader at their proper position. Handles:
+ *  - `cid:` references — src="cid:xxx", src='cid:xxx', url(cid:xxx) — with
+ *    the Content-ID bare or wrapped in <>, in any letter case;
+ *  - bare-filename references (src="qr.png") for inline attachments, which
+ *    some mailers emit instead of a Content-ID.
+ * Runs at intake (workers/email.ts) AND again when a message is read
+ * (api.tempmail.inbox), so mail stored before a rewrite improvement still
+ * gets fixed on read. Idempotent: rewritten URLs contain no cid:/filename
+ * references anymore.
+ */
+export function rewriteInlineReferences(
+  html: string,
+  address: string,
+  messageId: string,
+  metas: StoredAttachmentMeta[],
+): string {
+  let out = html;
+  metas.forEach((meta, index) => {
+    if (!meta.stored) return;
+    const url = attachmentUrlFor(address, messageId, index);
+    if (meta.contentId) {
+      const bare = meta.contentId.replace(/[<>]/g, "").trim();
+      if (bare) {
+        for (const ref of [`cid:${bare}`, `cid:<${bare}>`]) {
+          out = out.replace(new RegExp(escapeRegExp(ref), "gi"), () => url);
+        }
+      }
+    }
+    const filename = meta.filename?.trim();
+    if (filename && (meta.contentId || meta.disposition === "inline")) {
+      out = out.replace(
+        new RegExp(`(src\\s*=\\s*["'])${escapeRegExp(filename)}(["'])`, "gi"),
+        (_m, p1: string, p2: string) => `${p1}${url}${p2}`,
+      );
+    }
+  });
+  return out;
 }
 
 /** Chunked base64 encode — safe for multi-MB arrays (no argument spreading). */
