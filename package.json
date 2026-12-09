@@ -6,6 +6,7 @@
     "isbot": "^5",
     "lucide-react": "^0.545.0",
     "motion": "^14.14.0",
+    "pdfjs-dist": "^4.10.38",
     "postal-mime": "^4.2.1",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",
