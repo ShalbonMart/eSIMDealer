@@ -91,7 +91,7 @@ export function ThemeToggle() {
 
 const NAV = [
   { to: "/", label: "Home", icon: Home, end: true },
-  { to: "/shop", label: "Buy Products", icon: ShoppingBag, end: false },
+  { to: "/shop", label: "Shop", icon: ShoppingBag, end: false },
   { to: "/blog", label: "Blog", icon: LayoutGrid, end: false },
   { to: "/faq", label: "FAQ", icon: HelpCircle, end: false },
   { to: "/contact", label: "Contact", icon: Mail, end: false },
