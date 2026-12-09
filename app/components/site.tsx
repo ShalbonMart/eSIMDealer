@@ -1,5 +1,5 @@
 import {
-  HelpCircle, Home, LayoutGrid, Lock, LogIn, LogOut, Mail, Menu, Moon, Sun, UserPlus, X,
+  HelpCircle, Home, LayoutGrid, Lock, LogIn, LogOut, Mail, Menu, Moon, ShoppingBag, Sun, UserPlus, X,
 } from "lucide-react";
 import * as React from "react";
 import { Link, NavLink, useNavigate } from "react-router";
@@ -91,6 +91,7 @@ export function ThemeToggle() {
 
 const NAV = [
   { to: "/", label: "Home", icon: Home, end: true },
+  { to: "/shop", label: "Buy Products", icon: ShoppingBag, end: false },
   { to: "/blog", label: "Blog", icon: LayoutGrid, end: false },
   { to: "/faq", label: "FAQ", icon: HelpCircle, end: false },
   { to: "/contact", label: "Contact", icon: Mail, end: false },
