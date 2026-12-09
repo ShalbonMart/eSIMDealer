@@ -31,12 +31,19 @@ const PBKDF2_ITERATIONS = 100_000;
 /* ── schema ───────────────────────────────────────────────────────────── */
 
 const SCHEMA_STATEMENTS = [
+  // v18: password_hash / salt are NULLABLE and google_id exists, so
+  // Google-only accounts (no password) fit the same table. Fresh
+  // databases get this shape directly; databases created by v3 keep
+  // their NOT NULL columns (SQLite cannot relax that in place) — the
+  // guarded ALTER below adds google_id there, and createGoogleUser()
+  // falls back to an unusable random hash if a NULL insert is refused.
   `CREATE TABLE IF NOT EXISTS users (
      id TEXT PRIMARY KEY,
      email TEXT UNIQUE NOT NULL,
      name TEXT,
-     password_hash TEXT NOT NULL,
-     salt TEXT NOT NULL,
+     password_hash TEXT,
+     salt TEXT,
+     google_id TEXT,
      created_at INTEGER NOT NULL
    )`,
   `CREATE TABLE IF NOT EXISTS sessions (
@@ -53,6 +60,30 @@ const SCHEMA_STATEMENTS = [
      PRIMARY KEY (user_id, address)
    )`,
   `CREATE INDEX IF NOT EXISTS idx_saved_addresses_user ON saved_addresses (user_id)`,
+  // v18: password-reset tokens. Only the token's SHA-256 hash is
+  // stored; tokens expire after 1 hour and are single-use (used_at).
+  `CREATE TABLE IF NOT EXISTS password_reset_tokens (
+     id TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL,
+     token_hash TEXT NOT NULL,
+     expires_at INTEGER NOT NULL,
+     used_at INTEGER,
+     created_at INTEGER NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_hash ON password_reset_tokens (token_hash)`,
+  `CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user ON password_reset_tokens (user_id)`,
+];
+
+/**
+ * Statements that may legitimately fail on some databases (the column
+ * or index already exists) — each runs guarded, failures are ignored.
+ */
+const GUARDED_STATEMENTS = [
+  // v3-era databases have no google_id column yet.
+  `ALTER TABLE users ADD COLUMN google_id TEXT`,
+  // Unique when present; SQLite treats NULLs as distinct, so all the
+  // password-only accounts (google_id NULL) coexist fine.
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_id ON users (google_id)`,
 ];
 
 const schemaReady = new WeakSet<object>();
@@ -61,6 +92,13 @@ const schemaReady = new WeakSet<object>();
 export async function ensureSchema(db: D1Database): Promise<void> {
   if (schemaReady.has(db)) return;
   await db.batch(SCHEMA_STATEMENTS.map((sql) => db.prepare(sql)));
+  for (const sql of GUARDED_STATEMENTS) {
+    try {
+      await db.prepare(sql).run();
+    } catch {
+      /* already applied — e.g. "duplicate column name" on v18 DBs */
+    }
+  }
   schemaReady.add(db);
 }
 
@@ -168,15 +206,30 @@ interface UserRow {
   id: string;
   email: string;
   name: string | null;
-  password_hash: string;
-  salt: string;
+  /** Null for Google-only accounts (they have no password). */
+  password_hash: string | null;
+  salt: string | null;
+  google_id: string | null;
 }
+
+const USER_COLUMNS = "id, email, name, password_hash, salt, google_id";
 
 export async function findUserByEmail(db: D1Database, email: string): Promise<UserRow | null> {
   await ensureSchema(db);
   return db
-    .prepare("SELECT id, email, name, password_hash, salt FROM users WHERE email = ?")
+    .prepare(`SELECT ${USER_COLUMNS} FROM users WHERE email = ?`)
     .bind(email)
+    .first<UserRow>();
+}
+
+export async function findUserByGoogleId(
+  db: D1Database,
+  googleId: string,
+): Promise<UserRow | null> {
+  await ensureSchema(db);
+  return db
+    .prepare(`SELECT ${USER_COLUMNS} FROM users WHERE google_id = ?`)
+    .bind(googleId)
     .first<UserRow>();
 }
 
@@ -196,6 +249,137 @@ export async function createUser(
     .bind(user.id, email, name, hash, salt, Date.now())
     .run();
   return user;
+}
+
+/**
+ * Create a Google-only account (no password). On v18-schema databases
+ * password_hash/salt are stored as NULL. On a v3-era database those
+ * columns are still NOT NULL (SQLite cannot relax that in place), so
+ * if the NULL insert is refused we store a PBKDF2 hash of a random
+ * throwaway token instead — password login can never match it, and the
+ * account behaves exactly like a NULL-password one.
+ */
+export async function createGoogleUser(
+  db: D1Database,
+  name: string | null,
+  email: string,
+  googleId: string,
+): Promise<AuthUser> {
+  await ensureSchema(db);
+  const user: AuthUser = { id: crypto.randomUUID(), email, name };
+  const now = Date.now();
+  try {
+    await db
+      .prepare(
+        "INSERT INTO users (id, email, name, password_hash, salt, google_id, created_at) VALUES (?, ?, ?, NULL, NULL, ?, ?)",
+      )
+      .bind(user.id, email, name, googleId, now)
+      .run();
+  } catch {
+    const { hash, salt } = await hashPassword(randomToken(32));
+    await db
+      .prepare(
+        "INSERT INTO users (id, email, name, password_hash, salt, google_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      )
+      .bind(user.id, email, name, hash, salt, googleId, now)
+      .run();
+  }
+  return user;
+}
+
+/** Attach a Google identity to an existing (password) account. */
+export async function linkGoogleId(
+  db: D1Database,
+  userId: string,
+  googleId: string,
+): Promise<void> {
+  await ensureSchema(db);
+  await db
+    .prepare("UPDATE users SET google_id = ? WHERE id = ?")
+    .bind(googleId, userId)
+    .run();
+}
+
+/** Replace a user's password with a fresh PBKDF2 hash + salt. */
+export async function setUserPassword(
+  db: D1Database,
+  userId: string,
+  password: string,
+): Promise<void> {
+  await ensureSchema(db);
+  const { hash, salt } = await hashPassword(password);
+  await db
+    .prepare("UPDATE users SET password_hash = ?, salt = ? WHERE id = ?")
+    .bind(hash, salt, userId)
+    .run();
+}
+
+/** Delete every session for a user (password reset = sign out everywhere). */
+export async function deleteAllSessions(db: D1Database, userId: string): Promise<void> {
+  await ensureSchema(db);
+  await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId).run();
+}
+
+/* ── password reset tokens (v18) ──────────────────────────────────────── */
+
+export const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour
+
+/**
+ * Create a reset token for a user and return the RAW token (only its
+ * SHA-256 hash is stored). Any earlier unused tokens for the user are
+ * deleted, so only the newest reset link works.
+ */
+export async function createPasswordResetToken(
+  db: D1Database,
+  userId: string,
+): Promise<string> {
+  await ensureSchema(db);
+  await db
+    .prepare("DELETE FROM password_reset_tokens WHERE user_id = ? AND used_at IS NULL")
+    .bind(userId)
+    .run();
+  const raw = randomToken(32);
+  const tokenHash = await sha256Hex(raw);
+  const now = Date.now();
+  await db
+    .prepare(
+      "INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at, used_at, created_at) VALUES (?, ?, ?, ?, NULL, ?)",
+    )
+    .bind(crypto.randomUUID(), userId, tokenHash, now + RESET_TOKEN_TTL_MS, now)
+    .run();
+  return raw;
+}
+
+export interface PasswordResetToken {
+  id: string;
+  userId: string;
+}
+
+/** Look up a raw reset token; returns null when unknown, used or expired. */
+export async function findValidPasswordResetToken(
+  db: D1Database,
+  rawToken: string,
+): Promise<PasswordResetToken | null> {
+  if (!rawToken) return null;
+  await ensureSchema(db);
+  const tokenHash = await sha256Hex(rawToken);
+  const row = await db
+    .prepare(
+      "SELECT id, user_id, expires_at, used_at FROM password_reset_tokens WHERE token_hash = ?",
+    )
+    .bind(tokenHash)
+    .first<{ id: string; user_id: string; expires_at: number; used_at: number | null }>();
+  if (!row || row.used_at !== null || row.expires_at <= Date.now()) return null;
+  return { id: row.id, userId: row.user_id };
+}
+
+/** Mark a reset token used (single-use enforcement). */
+export async function markPasswordResetTokenUsed(db: D1Database, id: string): Promise<void> {
+  await ensureSchema(db);
+  await db
+    .prepare("UPDATE password_reset_tokens SET used_at = ? WHERE id = ?")
+    .bind(Date.now(), id)
+    .run();
 }
 
 /** Create a session row and return the RAW token (only its hash is stored). */

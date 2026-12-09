@@ -26,12 +26,36 @@ export interface D1Database {
   batch(statements: D1PreparedStatement[]): Promise<unknown[]>;
 }
 
+/** One outbound message for the Cloudflare Email Sending binding. */
+export interface SendEmailMessage {
+  from: string | { email: string; name?: string };
+  to: string | string[] | { email: string; name?: string };
+  subject: string;
+  html?: string;
+  text?: string;
+}
+
+/**
+ * The subset of the Cloudflare `send_email` binding this app uses
+ * (Workers Email Sending: `env.EMAIL.send({ from, to, subject, html, text })`).
+ */
+export interface SendEmailBinding {
+  send(message: SendEmailMessage): Promise<unknown>;
+}
+
 /** Cloudflare Worker environment bindings (see wrangler.jsonc). */
 export interface WorkerEnv {
   /** KV namespace holding tempmail inboxes — key `inbox:<address>`. */
   MAIL_KV?: MailKVNamespace;
   /** D1 database for user accounts, sessions and saved addresses. */
   DB?: D1Database;
+  /** Outbound email (v18) — password-reset mail. Optional: the
+   *  forgot-password flow degrades gracefully when it is absent. */
+  EMAIL?: SendEmailBinding;
+  /** Google OAuth client id (v18) — set as a Worker var/secret. */
+  GOOGLE_CLIENT_ID?: string;
+  /** Google OAuth client secret (v18) — set as a Worker secret. */
+  GOOGLE_CLIENT_SECRET?: string;
 }
 
 /**
