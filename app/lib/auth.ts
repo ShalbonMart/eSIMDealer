@@ -72,6 +72,28 @@ const SCHEMA_STATEMENTS = [
    )`,
   `CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_hash ON password_reset_tokens (token_hash)`,
   `CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user ON password_reset_tokens (user_id)`,
+  // v20: share-access links. The owner of a claimed address can mint
+  // ONE public access link per address — anyone holding the link can
+  // READ that inbox (never delete), even though the address stays
+  // claimed/private for everyone else. The token is stored as-is (not
+  // hashed) so the owner can re-copy the same link at any time from
+  // the dashboard; revoking deletes the row, regenerating replaces it.
+  `CREATE TABLE IF NOT EXISTS share_links (
+     token TEXT PRIMARY KEY,
+     address TEXT UNIQUE NOT NULL,
+     user_id TEXT NOT NULL,
+     created_at INTEGER NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_share_links_address ON share_links (address)`,
+  // v20: per-address PUBLIC toggle. A row here means the owner flipped
+  // "Public Access" ON for that claimed address: its ordinary inbox
+  // link then works for anyone (read-only), no token needed. OFF =
+  // row absent = owner-only again.
+  `CREATE TABLE IF NOT EXISTS public_access (
+     address TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL,
+     created_at INTEGER NOT NULL
+   )`,
 ];
 
 /**
@@ -435,6 +457,8 @@ export async function destroySession(request: Request, env: WorkerEnv): Promise<
 export interface SavedAddress {
   address: string;
   createdAt: number;
+  /** v20: true when the owner flipped Public Access ON for this address. */
+  public: boolean;
 }
 
 /** Who (if anyone) has claimed this address. Null = unclaimed/public. */
@@ -450,10 +474,20 @@ export async function getAddressOwner(db: D1Database, address: string): Promise<
 export async function listSavedAddresses(db: D1Database, userId: string): Promise<SavedAddress[]> {
   await ensureSchema(db);
   const { results } = await db
-    .prepare("SELECT address, created_at FROM saved_addresses WHERE user_id = ? ORDER BY created_at DESC")
+    .prepare(
+      `SELECT s.address AS address, s.created_at AS created_at,
+              CASE WHEN p.address IS NULL THEN 0 ELSE 1 END AS is_public
+         FROM saved_addresses s
+         LEFT JOIN public_access p ON p.address = s.address
+        WHERE s.user_id = ? ORDER BY s.created_at DESC`,
+    )
     .bind(userId)
-    .all<{ address: string; created_at: number }>();
-  return (results ?? []).map((r) => ({ address: r.address, createdAt: r.created_at }));
+    .all<{ address: string; created_at: number; is_public: number }>();
+  return (results ?? []).map((r) => ({
+    address: r.address,
+    createdAt: r.created_at,
+    public: r.is_public === 1,
+  }));
 }
 
 /**
@@ -485,6 +519,119 @@ export async function unclaimAddress(
     .prepare("DELETE FROM saved_addresses WHERE user_id = ? AND address = ?")
     .bind(userId, address)
     .run();
+  // Unclaiming also clears any access grants for the address, so a
+  // later re-claim (by anyone) starts from a clean, private state.
+  await db.prepare("DELETE FROM public_access WHERE address = ?").bind(address).run();
+  await db.prepare("DELETE FROM share_links WHERE address = ?").bind(address).run();
+}
+
+/* ── public-access toggle (v20) ───────────────────────────────────────
+   The owner's real workflow: he hands a customer the ordinary inbox
+   link (/i/<name>) for an activation, but the address sits claimed in
+   his account, so the customer hits "This address is private". The
+   toggle is the fix: ON → the ordinary link reads the inbox for
+   anyone (read-only); OFF → owner-only again. One tap per address,
+   right in the saved-addresses list. */
+
+export async function isPublicAddress(db: D1Database, address: string): Promise<boolean> {
+  await ensureSchema(db);
+  const row = await db
+    .prepare("SELECT address FROM public_access WHERE address = ?")
+    .bind(address)
+    .first<{ address: string }>();
+  return row !== null;
+}
+
+export async function setPublicAccess(
+  db: D1Database,
+  userId: string,
+  address: string,
+  on: boolean,
+): Promise<void> {
+  await ensureSchema(db);
+  if (on) {
+    await db
+      .prepare(
+        "INSERT INTO public_access (address, user_id, created_at) VALUES (?, ?, ?) ON CONFLICT(address) DO NOTHING",
+      )
+      .bind(address, userId, Date.now())
+      .run();
+  } else {
+    await db
+      .prepare("DELETE FROM public_access WHERE address = ? AND user_id = ?")
+      .bind(address, userId)
+      .run();
+  }
+}
+
+/* ── share-access links (v20) ─────────────────────────────────────────
+   A claimed address is owner-only, which breaks the owner's real
+   workflow: he hands an inbox link to a customer (e.g. for an eSIM
+   activation) and the customer hits "This address is private". A
+   share link fixes that without un-claiming: the address stays
+   private for the whole world EXCEPT whoever holds the link, and
+   link holders can read but never delete. One link per address. */
+
+export interface ShareLink {
+  token: string;
+  address: string;
+  createdAt: number;
+}
+
+export async function getShareLink(
+  db: D1Database,
+  userId: string,
+  address: string,
+): Promise<ShareLink | null> {
+  await ensureSchema(db);
+  const row = await db
+    .prepare("SELECT token, address, created_at FROM share_links WHERE user_id = ? AND address = ?")
+    .bind(userId, address)
+    .first<{ token: string; address: string; created_at: number }>();
+  return row ? { token: row.token, address: row.address, createdAt: row.created_at } : null;
+}
+
+/** Return the address's existing share link, or mint a new one. */
+export async function createShareLink(
+  db: D1Database,
+  userId: string,
+  address: string,
+): Promise<ShareLink> {
+  const existing = await getShareLink(db, userId, address);
+  if (existing) return existing;
+  const link: ShareLink = { token: randomToken(24), address, createdAt: Date.now() };
+  await db
+    .prepare("INSERT INTO share_links (token, address, user_id, created_at) VALUES (?, ?, ?, ?)")
+    .bind(link.token, link.address, userId, link.createdAt)
+    .run();
+  return link;
+}
+
+export async function revokeShareLink(
+  db: D1Database,
+  userId: string,
+  address: string,
+): Promise<void> {
+  await ensureSchema(db);
+  await db
+    .prepare("DELETE FROM share_links WHERE user_id = ? AND address = ?")
+    .bind(userId, address)
+    .run();
+}
+
+/** True when `token` is the live share token for `address`. */
+export async function hasShareAccess(
+  db: D1Database,
+  address: string,
+  token: string,
+): Promise<boolean> {
+  if (!token) return false;
+  await ensureSchema(db);
+  const row = await db
+    .prepare("SELECT token FROM share_links WHERE address = ?")
+    .bind(address)
+    .first<{ token: string }>();
+  return row !== null && row.token === token;
 }
 
 /**
@@ -498,6 +645,39 @@ export async function canAccessAddress(
   request: Request,
   env: WorkerEnv,
   address: string,
+  shareKey?: string | null,
+): Promise<boolean> {
+  const db = env?.DB;
+  if (!db) return true;
+  try {
+    const owner = await getAddressOwner(db, address);
+    if (!owner) return true;
+    const user = await getCurrentUser(request, env);
+    if (user !== null && user.id === owner) return true;
+    // v20: the owner's Public Access toggle makes the ordinary link
+    // readable by anyone (the DELETE/write path uses canModifyAddress
+    // instead, so public never means deletable).
+    if (await isPublicAddress(db, address)) return true;
+    // v20: a valid share-access link grants READ access to this one
+    // inbox. Callers that mutate (message delete) must NOT pass a key.
+    if (shareKey && (await hasShareAccess(db, address, shareKey))) return true;
+    return false;
+  } catch {
+    // If ownership cannot be checked (e.g. DB briefly unavailable),
+    // fail closed for safety rather than leaking a claimed inbox.
+    return false;
+  }
+}
+
+/**
+ * THE write rule: only the owner (or anyone, while the address is
+ * unclaimed) may change an inbox — delete messages, etc. Public
+ * Access ON and share links are strictly read-only.
+ */
+export async function canModifyAddress(
+  request: Request,
+  env: WorkerEnv,
+  address: string,
 ): Promise<boolean> {
   const db = env?.DB;
   if (!db) return true;
@@ -507,8 +687,6 @@ export async function canAccessAddress(
     const user = await getCurrentUser(request, env);
     return user !== null && user.id === owner;
   } catch {
-    // If ownership cannot be checked (e.g. DB briefly unavailable),
-    // fail closed for safety rather than leaking a claimed inbox.
     return false;
   }
 }
