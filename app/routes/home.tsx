@@ -1,6 +1,6 @@
 import { data } from "react-router";
 import type { Route } from "./+types/home";
-import { HomeSections } from "~/components/home-sections";
+import { FaqSection, HomeSections } from "~/components/home-sections";
 import { TempMailApp } from "~/components/tempmail";
 import { resolveInitialLocalPart } from "~/lib/current-address";
 
@@ -34,6 +34,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
       <TempMailApp initialLocalPart={loaderData?.initialLocalPart} />
       {/* Below-dashboard sections (v6): how-it-works + inbox-ready */}
       <HomeSections />
+      <FaqSection />
     </>
   );
 }

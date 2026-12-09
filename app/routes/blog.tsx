@@ -1,5 +1,5 @@
 import type { Route } from "./+types/blog";
-import { Archive, Link2, ShieldCheck, Zap } from "lucide-react";
+import { Archive, Link2, ShieldCheck, Sparkles, Zap } from "lucide-react";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -13,6 +13,12 @@ export function meta({}: Route.MetaArgs) {
 }
 
 const POSTS = [
+  {
+    icon: Sparkles,
+    title: "No Sign-Up Needed: How eSIMDealer.net Works",
+    date: "How it works",
+    body: "You never need an account here — there is nothing you must join before the mail works. The moment you open eSIMDealer.net, a fresh @esimdealer.net address is already waiting for you: copy it, use it for a sign-up or a verification code, and mail lands in the clean inbox below within seconds. Your address is remembered in your own browser, so refreshing the page or coming back later keeps the exact same inbox — and “Save Link” gives you a private link that opens it on any other device. If you want more, a free account is tucked away in the menu: sign up there and every address you open is saved to your account, so only you can read its inbox and you can reopen it on any device, even after logging out and back in. Reading mail is just as simple: tap a message and it opens in a tidy reading view, and photos or files sent to you — a QR code, a receipt, a document — appear right there as a picture gallery or neat file cards you can view or download. And nothing disappears on a timer: your mail stays in the inbox until you delete it yourself.",
+  },
   {
     icon: Zap,
     title: "What is a temporary email address?",
@@ -35,7 +41,7 @@ const POSTS = [
     icon: Archive,
     title: "Your mail stays until you delete it",
     date: "Privacy",
-    body: "There is no auto-delete here: your inbox and its attachments stay saved until you decide to remove them — delete one message from the reader, clear the whole inbox, or delete the address itself. If something matters (a licence key, a receipt, a QR code), download or copy it as well — a saved copy is always yours.",
+    body: "There is no auto-delete here: your inbox and its attachments stay saved until you decide to remove them — delete one message from the reader, or delete the address itself to clear everything. If something matters (a licence key, a receipt, a QR code), download or copy it as well — a saved copy is always yours.",
   },
 ] as const;
 
