@@ -771,7 +771,7 @@ export function TempMailApp({
             </ul>
 
             {/* Reader */}
-            <div className="border-t border-[#e3eefc] dark:border-[#1d4066] lg:border-l lg:border-t-0">
+            <div className="min-w-0 border-t border-[#e3eefc] dark:border-[#1d4066] lg:border-l lg:border-t-0">
               {selectedId === null ? (
                 <div className="grid h-full min-h-64 place-items-center px-6 py-14 text-center text-[#5b7292] dark:text-[#9db8d4]">
                   <div>
@@ -786,7 +786,7 @@ export function TempMailApp({
                 </div>
               ) : fullMessage ? (
                 <article className="px-5 py-5 sm:px-7 sm:py-6">
-                  <h3 className="text-xl font-extrabold leading-snug tracking-tight text-[#0a2a52] dark:text-white sm:text-2xl">
+                  <h3 className="text-xl font-extrabold leading-snug tracking-tight text-[#0a2a52] [overflow-wrap:anywhere] dark:text-white sm:text-2xl">
                     {fullMessage.subject}
                   </h3>
 
