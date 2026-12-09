@@ -435,9 +435,23 @@ export function TempMailApp({
      While logged in, opened addresses auto-claim to the account, and
      the account's saved list appears inside the Change Email modal,
      next to the browser recents. */
-  const { user, saved, claimAddress, unclaimAddress } = useAuth();
+  const { user, saved, claimAddress, unclaimAddress, setPublicAccess } = useAuth();
   const [claimedByOther, setClaimedByOther] = React.useState(false);
   const [unsaveBusy, setUnsaveBusy] = React.useState<string | null>(null);
+
+  /* ── Share / public access (v20) ────────────────────────────────
+     A visitor who arrives with ?k=<token> gets read-only access to a
+     claimed inbox. Separately, each saved address carries a Public
+     Access ON/OFF toggle in the Change Email modal's saved list —
+     ON makes its ordinary link readable by anyone (read-only). */
+  const [shareKey] = React.useState<string>(() =>
+    typeof window !== "undefined"
+      ? (new URLSearchParams(window.location.search).get("k") ?? "")
+      : "",
+  );
+  const readOnlyShare = Boolean(shareKey) && !user;
+  const [publicBusy, setPublicBusy] = React.useState<string | null>(null);
+  const [copiedPublicFor, setCopiedPublicFor] = React.useState<string | null>(null);
 
   const addressRef = React.useRef(address);
   addressRef.current = address;
@@ -454,9 +468,12 @@ export function TempMailApp({
   const fetchList = React.useCallback(async (addr: string, silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const res = await fetch(`/api/tempmail/inbox?address=${encodeURIComponent(addr)}`, {
-        headers: { Accept: "application/json" },
-      });
+      const res = await fetch(
+        `/api/tempmail/inbox?address=${encodeURIComponent(addr)}${shareKey ? `&k=${encodeURIComponent(shareKey)}` : ""}`,
+        {
+          headers: { Accept: "application/json" },
+        },
+      );
       const data = (await res.json()) as { messages?: TempMessage[]; claimed?: boolean };
       if (addressRef.current === addr) {
         if (res.status === 403 || data.claimed) {
@@ -475,7 +492,7 @@ export function TempMailApp({
     } finally {
       if (addressRef.current === addr && !silent) setLoading(false);
     }
-  }, []);
+  }, [shareKey]);
 
   /* Initial load + 5s auto-refresh polling. No sounds, ever. */
   React.useEffect(() => {
@@ -529,7 +546,7 @@ export function TempMailApp({
     setLoadingMessage(true);
     try {
       const res = await fetch(
-        `/api/tempmail/inbox?address=${encodeURIComponent(address)}&id=${encodeURIComponent(id)}`,
+        `/api/tempmail/inbox?address=${encodeURIComponent(address)}&id=${encodeURIComponent(id)}${shareKey ? `&k=${encodeURIComponent(shareKey)}` : ""}`,
         { headers: { Accept: "application/json" } },
       );
       const data = (await res.json()) as { message?: TempMessage | null };
@@ -681,6 +698,7 @@ export function TempMailApp({
               {linkCopied && <Check className="h-5 w-5 shrink-0" />}
             </button>
           </div>
+          {!readOnlyShare && (
           <button
             type="button"
             onClick={() => setDeleteConfirmOpen(true)}
@@ -688,6 +706,7 @@ export function TempMailApp({
           >
             <Trash2 className="h-5 w-5 shrink-0" /> Delete Email
           </button>
+          )}
         </div>
       </section>
 
@@ -886,6 +905,7 @@ export function TempMailApp({
                             })}
                           </p>
                         </div>
+                        {!readOnlyShare && (
                         <button
                           type="button"
                           disabled={busy}
@@ -896,6 +916,7 @@ export function TempMailApp({
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
+                        )}
                       </div>
                     );
                   })()}
@@ -1223,6 +1244,55 @@ export function TempMailApp({
                                 ) : (
                                   <Copy className="h-4.5 w-4.5" />
                                 )}
+                              </button>
+                              {/* Public Access toggle (v20) — one pill next
+                                  to Delete: ON makes this address's ordinary
+                                  link readable by anyone (read-only) and
+                                  copies that link; OFF makes it private. */}
+                              <button
+                                type="button"
+                                disabled={publicBusy === item.address}
+                                onClick={async () => {
+                                  const next = !item.public;
+                                  setPublicBusy(item.address);
+                                  const ok = await setPublicAccess(item.address, next);
+                                  setPublicBusy(null);
+                                  if (ok && next) {
+                                    const link = `${window.location.origin}${privateLinkFor(local)}`;
+                                    if (await copyText(link)) {
+                                      setCopiedPublicFor(item.address);
+                                      setTimeout(() => setCopiedPublicFor(null), 1800);
+                                    }
+                                  }
+                                }}
+                                aria-label={
+                                  item.public
+                                    ? `Public access is on for ${item.address}. Turn it off`
+                                    : `Public access is off for ${item.address}. Turn it on`
+                                }
+                                title={
+                                  item.public
+                                    ? "Public Access ON — anyone with the link can read this inbox. Tap to turn OFF."
+                                    : "Public Access OFF — tap to turn ON and copy the public link."
+                                }
+                                className={cn(
+                                  "flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-extrabold ring-1 transition disabled:opacity-50",
+                                  item.public
+                                    ? "bg-[#eafaf0] text-[#12963c] ring-[#bfe9cd] hover:bg-[#dcf5e5] dark:bg-[#0e3524] dark:text-[#4ade80] dark:ring-[#1d5c3a]"
+                                    : "text-[#5b7292] ring-[#d5e5f6] hover:bg-white dark:text-[#9db8d4] dark:ring-[#1d4066] dark:hover:bg-[#0c2542]",
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    "h-1.5 w-1.5 shrink-0 rounded-full",
+                                    item.public ? "bg-[#16a34a]" : "bg-[#b6c7da]",
+                                  )}
+                                />
+                                {copiedPublicFor === item.address
+                                  ? "Link Copied!"
+                                  : item.public
+                                    ? "Public Access ON"
+                                    : "Public Access OFF"}
                               </button>
                               <button
                                 type="button"

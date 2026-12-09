@@ -28,6 +28,8 @@ export interface ClientUser {
 export interface SavedAddressItem {
   address: string;
   createdAt: number;
+  /** v20: Public Access toggle state for this address. */
+  public?: boolean;
 }
 
 interface AuthContextValue {
@@ -40,6 +42,8 @@ interface AuthContextValue {
   refreshSaved: () => Promise<void>;
   claimAddress: (address: string) => Promise<"saved" | "already-mine" | "claimed-by-other" | "error">;
   unclaimAddress: (address: string) => Promise<boolean>;
+  /** v20: flip the Public Access toggle for one of my addresses. */
+  setPublicAccess: (address: string, on: boolean) => Promise<boolean>;
 }
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
@@ -134,9 +138,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const setPublicAccess = React.useCallback(async (address: string, on: boolean) => {
+    try {
+      const res = await fetch("/api/addresses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ address, public: on }),
+      });
+      if (!res.ok) return false;
+      const data = (await res.json()) as { addresses?: SavedAddressItem[] };
+      if (Array.isArray(data.addresses)) setSaved(data.addresses);
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
   const value = React.useMemo<AuthContextValue>(
-    () => ({ user, loading, refresh, logout, saved, refreshSaved, claimAddress, unclaimAddress }),
-    [user, loading, refresh, logout, saved, refreshSaved, claimAddress, unclaimAddress],
+    () => ({ user, loading, refresh, logout, saved, refreshSaved, claimAddress, unclaimAddress, setPublicAccess }),
+    [user, loading, refresh, logout, saved, refreshSaved, claimAddress, unclaimAddress, setPublicAccess],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
