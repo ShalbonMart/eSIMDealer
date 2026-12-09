@@ -92,18 +92,21 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 const EMAIL_FLUID_CSS = [
-  "html,body{margin:0;padding:0}",
-  "*{max-width:100%!important;box-sizing:border-box}",
-  "img{height:auto!important}",
-  "video,iframe{max-width:100%!important}",
-  "video{height:auto!important}",
-  "table{table-layout:auto!important}",
-  "body{word-wrap:break-word;overflow-wrap:break-word;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding:20px 22px;line-height:1.55;color:#203d5f}",
+  "html,body{margin:0!important;padding:0!important;min-width:0!important}",
+  "*{max-width:100%!important;min-width:0!important;box-sizing:border-box}",
+  "img,video,iframe{max-width:100%!important;height:auto!important}",
+  "table{border-collapse:collapse!important;table-layout:auto!important;max-width:100%!important;min-width:0!important}",
+  "td,th{max-width:100%!important;min-width:0!important;word-break:break-word}",
+  '[width="600"],[width="640"],[width="650"],[width="680"],[width="700"],[width="800"]{width:100%!important}',
+  "body{word-wrap:break-word;overflow-wrap:break-word;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding:14px 12px!important;line-height:1.55;color:#203d5f}",
   "pre{white-space:pre-wrap;word-wrap:break-word}",
 ].join("");
 
 function buildEmailSrcDoc(html: string): string {
   const head = `<meta name="viewport" content="width=device-width, initial-scale=1"><style>${EMAIL_FLUID_CSS}</style>`;
+  // Inject at the END of <head> so these fluid rules win cascade ties
+  // against the email's own <style> blocks (fixed-width marketing layouts).
+  if (/<\/head\s*>/i.test(html)) return html.replace(/<\/head\s*>/i, (m) => `${head}${m}`);
   if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (m) => `${m}${head}`);
   if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, (m) => `${m}<head>${head}</head>`);
   return `<!doctype html><html><head>${head}</head><body>${html}</body></html>`;
