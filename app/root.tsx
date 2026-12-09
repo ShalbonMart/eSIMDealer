@@ -8,8 +8,8 @@ import {
 } from "react-router";
 import type { Route } from "./+types/root";
 import "./app.css";
-import { Footer, Header } from "~/components/site";
 import { AuthProvider } from "~/components/auth";
+import { Footer, Header } from "~/components/site";
 
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -32,19 +32,6 @@ export const meta: Route.MetaFunction = () => [
   { title: OG_TITLE },
   { name: "description", content: OG_DESC },
   { name: "theme-color", content: "#1b7ef5" },
-  { property: "og:type", content: "website" },
-  { property: "og:site_name", content: "eSIMDealer.net" },
-  { property: "og:title", content: OG_TITLE },
-  { property: "og:description", content: OG_SHORT },
-  { property: "og:url", content: "https://esimdealer.net/" },
-  { property: "og:image", content: "https://esimdealer.net/og-banner.png" },
-  { property: "og:image:width", content: "1200" },
-  { property: "og:image:height", content: "630" },
-  { property: "og:image:alt", content: "eSIMDealer.net — Free Temporary Email, No Sign-Up Needed" },
-  { name: "twitter:card", content: "summary_large_image" },
-  { name: "twitter:title", content: OG_TITLE },
-  { name: "twitter:description", content: OG_SHORT },
-  { name: "twitter:image", content: "https://esimdealer.net/og-banner.png" },
 ];
 
 /* HeroUI v3 theming is CSS-driven: it reads the `dark`/`light` class and
@@ -58,6 +45,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* Open Graph / Twitter — literal tags so they are ALWAYS in the
+            server-rendered head on every route (route-level meta exports
+            override the root meta export in this router version, which
+            silently dropped these from the homepage in v7). */}
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="eSIMDealer.net" />
+        <meta property="og:title" content={OG_TITLE} />
+        <meta property="og:description" content={OG_SHORT} />
+        <meta property="og:url" content="https://esimdealer.net/" />
+        <meta property="og:image" content="https://esimdealer.net/og-banner.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="eSIMDealer.net — Free Temporary Email, No Sign-Up Needed" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={OG_TITLE} />
+        <meta name="twitter:description" content={OG_SHORT} />
+        <meta name="twitter:image" content="https://esimdealer.net/og-banner.png" />
         <Meta />
         <Links />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
