@@ -1,15 +1,14 @@
 import PostalMime from "postal-mime";
 import type { WorkerEnv } from "../app/lib/cloudflare-env";
-import { escapeRegExp } from "../app/lib/domains";
 import {
   MAX_ATTACHMENTS_PER_MESSAGE,
   MAX_ATTACHMENT_BYTES,
   MAX_MESSAGE_ATTACHMENT_BYTES,
   appendToInbox,
-  attachmentUrlFor,
   base64ToBytes,
   makeSnippet,
   normalizeAddress,
+  rewriteInlineReferences,
   saveAttachment,
   stripHtml,
 } from "../app/lib/mail-store";
@@ -54,32 +53,6 @@ function attachmentBytes(att: ParsedAttachment): Uint8Array {
   }
   if (content instanceof Uint8Array) return content;
   return new Uint8Array(content);
-}
-
-/**
- * Point every `cid:` reference to a stored inline attachment at the
- * attachment endpoint instead, so inline images (carrier eSIM QR codes
- * are the classic case) actually render in the reader. Handles the
- * common reference forms — src="cid:xxx", src='cid:xxx', url(cid:xxx) —
- * with the Content-ID bare or wrapped in <>, in any letter case.
- */
-function rewriteCidReferences(
-  html: string,
-  address: string,
-  messageId: string,
-  metas: StoredAttachmentMeta[],
-): string {
-  let out = html;
-  metas.forEach((meta, index) => {
-    if (!meta.stored || !meta.contentId) return;
-    const bare = meta.contentId.replace(/[<>]/g, "").trim();
-    if (!bare) return;
-    const url = attachmentUrlFor(address, messageId, index);
-    for (const ref of [`cid:${bare}`, `cid:<${bare}>`]) {
-      out = out.replace(new RegExp(escapeRegExp(ref), "gi"), () => url);
-    }
-  });
-  return out;
 }
 
 /**
@@ -132,7 +105,7 @@ async function processAttachments(
   }
   return {
     metas,
-    html: html ? rewriteCidReferences(html, address, messageId, metas) : html,
+    html: html ? rewriteInlineReferences(html, address, messageId, metas) : html,
   };
 }
 
