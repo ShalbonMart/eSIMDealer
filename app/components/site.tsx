@@ -169,8 +169,19 @@ function AuthActions({ onNavigate, stacked = false }: { onNavigate?: () => void;
 export function Header() {
   const [menuOpen, setMenuOpen] = React.useState(false);
 
+  /* Close the menu on Escape — it is an overlay now, so it must be
+     dismissible without hunting for the toggle button. */
+  React.useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
   return (
-    <header className="mx-auto w-full max-w-6xl px-4 pb-2 pt-5 sm:px-6">
+    <header className="relative mx-auto w-full max-w-6xl px-4 pb-2 pt-5 sm:px-6">
       <div className="flex items-center justify-between gap-2 sm:gap-3">
         <Logo />
         <div className="flex items-center gap-2 sm:gap-3">
@@ -212,9 +223,20 @@ export function Header() {
 
       {/* Menu dropdown (all screen sizes) — nav + account actions.
           This is the ONLY place account access appears: Log in / Sign Up
-          when logged out; email, My Addresses and Log out when logged in. */}
+          when logged out; email, My Addresses and Log out when logged in.
+          It renders as an absolutely-positioned OVERLAY (with a transparent
+          click-away backdrop) — never in flow — so opening it does not push
+          the page content down. */}
       {menuOpen && (
-        <div className="mt-3 rounded-3xl bg-white/95 p-3 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066] lg:ml-auto lg:max-w-md">
+        <>
+          <button
+            type="button"
+            aria-hidden="true"
+            tabIndex={-1}
+            onClick={() => setMenuOpen(false)}
+            className="fixed inset-0 z-40 cursor-default"
+          />
+          <div className="absolute inset-x-4 top-full z-50 mt-1 rounded-3xl bg-white p-3 shadow-xl shadow-blue-900/10 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066] sm:inset-x-auto sm:right-6 sm:w-[26rem]">
           <nav className="grid gap-1" aria-label="Menu">
             {NAV.map(({ to, label, icon: Icon, end }) => (
               <NavLink
@@ -235,10 +257,11 @@ export function Header() {
               </NavLink>
             ))}
           </nav>
-          <div className="mt-3 border-t border-[#e3eefc] pt-3 dark:border-[#1d4066]">
-            <AuthActions stacked onNavigate={() => setMenuOpen(false)} />
+            <div className="mt-3 border-t border-[#e3eefc] pt-3 dark:border-[#1d4066]">
+              <AuthActions stacked onNavigate={() => setMenuOpen(false)} />
+            </div>
           </div>
-        </div>
+        </>
       )}
     </header>
   );
