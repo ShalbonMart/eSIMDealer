@@ -152,13 +152,13 @@ const optionCardClass =
 const optionTileClass =
   "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white shadow-sm ring-1 ring-[#e3eefc] dark:bg-[#0a2038] dark:ring-[#1d4066]";
 
-/* ── Reader attachments (v16: compact, Gmail-style, below the body) ────
- * A slim strip under the mail body: a one-line header, small thumbnails
- * for loose images, compact players for media, and one-line file rows
- * with View + Download. Inline (Content-ID) images are NOT listed —
- * they render inside the body at their proper position. Attachments
- * that exceeded the storage caps arrive with stored:false and show a
- * note instead of buttons. */
+/* ── Reader attachments (v17: compact cards under the body) ─────────────
+ * One slim white card per file: a coloured icon tile, the filename with
+ * its size under it (left-aligned), and a round download button — the
+ * whole card opens the file. PDF cards also render page 1 below the row
+ * (PdfPreview) so an eSIM QR is visible without opening the file. Inline
+ * (Content-ID) images are NOT listed — they render inside the body at
+ * their proper position. Unstored (too-large) files show a note. */
 
 function attachmentIconFor(contentType: string) {
   if (contentType.startsWith("image/")) return FileImage;
@@ -257,10 +257,94 @@ function PdfPreview({ att }: { att: TempAttachment }) {
       <canvas
         ref={canvasRef}
         className={cn(
-          "w-full rounded-lg bg-white ring-1 ring-[#e3eefc] dark:ring-[#1d4066]",
+          "w-full rounded-xl bg-white ring-1 ring-[#e3eefc] dark:ring-[#1d4066]",
           !ready && "hidden",
         )}
       />
+    </div>
+  );
+}
+
+/** Tile colours per attachment kind — red for PDF, like the reference. */
+function attachmentTileClass(contentType: string): string {
+  if (contentType === "application/pdf") return "bg-[#ef4444] text-white";
+  if (contentType.startsWith("video/")) return "bg-[#8b5cf6] text-white";
+  if (contentType.startsWith("audio/")) return "bg-[#f59e0b] text-white";
+  if (contentType.startsWith("image/")) return "bg-[#16a34a] text-white";
+  return "bg-[#0b6ae0] text-white";
+}
+
+function AttachmentCard({ att }: { att: TempAttachment }) {
+  const Icon = attachmentIconFor(att.contentType);
+  const isImage = att.contentType.startsWith("image/");
+  const isMedia =
+    att.contentType.startsWith("video/") || att.contentType.startsWith("audio/");
+  const isPdf = att.contentType === "application/pdf";
+  const usable = att.stored && att.url;
+
+  return (
+    <div className="relative rounded-2xl bg-white shadow-sm ring-1 ring-[#e3eefc] transition hover:shadow dark:bg-[#0c2542] dark:ring-[#1d4066]">
+      <div className="flex items-center gap-3 p-2.5">
+        {usable && isImage ? (
+          <img
+            src={att.url}
+            alt={att.filename}
+            loading="lazy"
+            className="h-10 w-10 shrink-0 rounded-xl object-cover"
+          />
+        ) : (
+          <span
+            className={cn(
+              "grid h-10 w-10 shrink-0 place-items-center rounded-xl",
+              attachmentTileClass(att.contentType),
+            )}
+          >
+            <Icon className="h-5 w-5" />
+          </span>
+        )}
+        <span className="min-w-0 flex-1 text-left">
+          <span className="block truncate text-sm font-bold leading-tight text-[#0a2a52] dark:text-white">
+            {att.filename}
+          </span>
+          <span className="block text-xs leading-tight text-[#7d93af] dark:text-[#7d9cbd]">
+            {formatBytes(att.size)}
+          </span>
+        </span>
+        {usable ? (
+          <a
+            href={`${att.url}&download=1`}
+            aria-label={`Download ${att.filename}`}
+            title="Download"
+            className="relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#eef5fd] text-[#33567d] transition hover:bg-[#dcecfb] dark:bg-[#123258] dark:text-[#cfe4fb]"
+          >
+            <Download className="h-4 w-4" />
+          </a>
+        ) : (
+          <span className="shrink-0 rounded-full bg-[#fef3c7] px-2.5 py-1 text-[11px] font-bold text-[#b45309] dark:bg-[#3a2a10] dark:text-[#fbbf24]">
+            Too large
+          </span>
+        )}
+      </div>
+      {usable && (
+        <a
+          href={att.url}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Open ${att.filename}`}
+          className="absolute inset-0 rounded-2xl"
+        />
+      )}
+      {usable && isMedia &&
+        (att.contentType.startsWith("video/") ? (
+          <div className="px-2.5 pb-2.5">
+            <video src={att.url} controls className="max-h-64 w-full rounded-xl bg-black" />
+          </div>
+        ) : (
+          <div className="px-2.5 pb-2.5">
+            <audio src={att.url} controls className="w-full" />
+          </div>
+        ))}
+      {usable && isPdf && <PdfPreview att={att} />}
     </div>
   );
 }
@@ -272,106 +356,23 @@ function ReaderAttachments({ attachments }: { attachments: TempAttachment[] }) {
     (a) => a.stored && a.url && a.contentId && a.contentType.startsWith("image/"),
   );
   const rest = attachments.filter((a) => !inlineRendered.includes(a));
-  const images = rest.filter(
-    (a) => a.stored && a.url && a.contentType.startsWith("image/"),
-  );
-  const media = rest.filter(
-    (a) =>
-      a.stored &&
-      a.url &&
-      (a.contentType.startsWith("video/") || a.contentType.startsWith("audio/")),
-  );
-  const shown = new Set([...images, ...media]);
-  const files = rest.filter((a) => !shown.has(a));
-  const totalSize = rest.reduce((sum, a) => sum + (a.size || 0), 0);
 
   if (rest.length === 0) return null;
 
   return (
-    <section className="mt-4 border-t border-[#e3eefc] pt-3 dark:border-[#1d4066]">
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-bold text-[#33567d] dark:text-[#cfe4fb]">
-        <Paperclip className="h-3.5 w-3.5 text-[#0b6ae0]" />
+    <section className="mt-4">
+      <p className="flex items-center gap-1.5 text-sm font-bold text-[#0a2a52] dark:text-white">
+        <Paperclip className="h-4 w-4 text-[#0b6ae0]" />
         Attachments
-        <span className="font-semibold text-[#7d93af] dark:text-[#7d9cbd]">
-          {rest.length} · {formatBytes(totalSize)}
+        <span className="text-xs font-semibold text-[#7d93af] dark:text-[#7d9cbd]">
+          ({rest.length})
         </span>
       </p>
-
-      {images.length > 0 && (
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          {images.map((att, i) => (
-            <a
-              key={i}
-              href={att.url}
-              target="_blank"
-              rel="noreferrer"
-              title={`${att.filename} — open full view`}
-              className="block overflow-hidden rounded-lg ring-1 ring-[#d5e5f6] transition hover:opacity-90 dark:ring-[#1d4066]"
-            >
-              <img
-                src={att.url}
-                alt={att.filename}
-                loading="lazy"
-                className="h-16 w-16 bg-white object-cover"
-              />
-            </a>
-          ))}
-        </div>
-      )}
-
-      {media.length > 0 && (
-        <div className="mt-2.5 space-y-2.5">
-          {media.map((att, i) => (
-            <div key={i}>
-              <div className="flex flex-wrap items-center gap-2 pb-1.5">
-                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#0a2a52] dark:text-white">
-                  {att.filename}
-                  <span className="ml-2 text-[11px] font-medium text-[#7d93af]">
-                    {formatBytes(att.size)}
-                  </span>
-                </span>
-                <AttachmentButtons att={att} />
-              </div>
-              {att.contentType.startsWith("video/") ? (
-                <video src={att.url} controls className="max-h-64 w-full rounded-lg bg-black" />
-              ) : (
-                <audio src={att.url} controls className="w-full" />
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {files.length > 0 && (
-        <ul className="mt-2 space-y-1.5">
-          {files.map((att, i) => {
-            const Icon = attachmentIconFor(att.contentType);
-            const isPdf = att.contentType === "application/pdf" && att.stored && att.url;
-            return (
-              <li
-                key={i}
-                className="rounded-xl bg-[#f2f8fe] ring-1 ring-[#e3eefc] dark:bg-[#0e2a4a] dark:ring-[#1d4066]"
-              >
-                <div className="flex items-center gap-2.5 px-2.5 py-2">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white dark:bg-[#123258]">
-                    <Icon className="h-4.5 w-4.5 text-[#0b6ae0]" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-semibold text-[#0a2a52] dark:text-white">
-                      {att.filename}
-                    </span>
-                    <span className="block text-[11px] text-[#7d93af] dark:text-[#7d9cbd]">
-                      {att.contentType} · {formatBytes(att.size)}
-                    </span>
-                  </span>
-                  <AttachmentButtons att={att} />
-                </div>
-                {isPdf && <PdfPreview att={att} />}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <div className="mt-2 space-y-2">
+        {rest.map((att, i) => (
+          <AttachmentCard key={i} att={att} />
+        ))}
+      </div>
     </section>
   );
 }
