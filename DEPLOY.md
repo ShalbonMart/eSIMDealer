@@ -1,5 +1,56 @@
 # DEPLOY — esimdealer.net
 
+## v18 (forgot/reset password + Login with Google) — deploy steps
+
+Code deploy = commit + push to GitHub (`ShalbonMart/eSIMDealer`, main),
+same as every version. The `password_reset_tokens` table and the
+`users.google_id` column AUTO-CREATE on first use (guarded statements
+in `app/lib/auth.ts`); `migrations/0002_password_reset.sql` is the
+same schema for manual runs. Two one-time dashboard setups are needed
+for the new features to actually work:
+
+### 1. Email Sending (for password-reset mail)
+
+- `wrangler.jsonc` now declares a `send_email` binding named `EMAIL`
+  (used only by `/api/auth/forgot` to send the reset link from
+  `noreply@esimdealer.net`).
+- One-time: Cloudflare Dashboard → `esimdealer.net` → **Email** →
+  **Email Sending** → enable/onboard the domain so the Worker may send
+  from it. Until this is done, forgot-password still answers the user
+  generically (by design it never reveals whether an account exists),
+  but no reset mail goes out.
+
+### 2. Google sign-in (OAuth client + secrets)
+
+- Google Cloud Console → **APIs & Services → Credentials** → **Create
+  credentials → OAuth client ID** → type **Web application**.
+- **Authorized redirect URI** (must match exactly):
+  `https://esimdealer.net/api/auth/google/callback`
+- Then set the two values on the Worker — Cloudflare Dashboard →
+  Workers & Pages → `esimdealer-net` → **Settings → Variables and
+  Secrets** (or `npx wrangler secret put <NAME>`):
+  - `GOOGLE_CLIENT_ID`
+  - `GOOGLE_CLIENT_SECRET`
+- Until both are set, `/api/auth/google` redirects to
+  `/login?error=google-not-configured` and the "Continue with Google"
+  button is hidden on /login and /signup — email/password login is
+  unaffected.
+
+### After deploy, verify
+
+1. `/login` shows "Continue with Google" + an "or" divider, and a
+   "Forgot password?" link under the password field.
+2. Forgot flow: `/forgot-password` with a real account email → the
+   reset mail arrives (check spam) → the link opens `/reset-password`
+   → set a new password → the OLD password fails, the NEW one logs in,
+   and the same link cannot be used twice.
+3. Google flow: "Continue with Google" → Google account picker →
+   back on the site, logged in. A Google sign-in with the email of an
+   existing password account links to that account (password login
+   keeps working).
+
+---
+
 ## v3 (accounts + saved addresses + mobile pass + refresh bug fix) — deploy steps
 
 Status: v1/v2 below are DONE and the site is LIVE. v3 adds user
