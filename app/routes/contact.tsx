@@ -43,8 +43,8 @@ export default function ContactPage() {
             <ShieldCheck className="h-8 w-8 text-[#16a34a]" />
             <h2 className="mt-2 font-extrabold text-[#0a2a52] dark:text-white">Abuse reports</h2>
             <p className="mt-1 text-sm text-[#33567d] dark:text-[#cfe4fb]">
-              Tell us the address and the time of the message — inboxes auto-delete after 7 days,
-              so please report quickly.
+              Tell us the address and the time of the message — the more detail you give, the
+              faster we can act.
             </p>
           </div>
         </div>

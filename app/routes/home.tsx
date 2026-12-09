@@ -1,5 +1,6 @@
 import { data } from "react-router";
 import type { Route } from "./+types/home";
+import { HomeSections } from "~/components/home-sections";
 import { TempMailApp } from "~/components/tempmail";
 import { resolveInitialLocalPart } from "~/lib/current-address";
 
@@ -22,11 +23,17 @@ export function meta({}: Route.MetaArgs) {
     {
       name: "description",
       content:
-        "Free temporary email on @esimdealer.net. Instant disposable inbox for sign-ups and verification codes — no sign-up, secure & private, auto-deletes in 7 days.",
+        "Free temporary email on @esimdealer.net. Instant disposable inbox for sign-ups and verification codes — no sign-up, secure & private, mail stays until you delete it.",
     },
   ];
 }
 
 export default function HomePage({ loaderData }: Route.ComponentProps) {
-  return <TempMailApp initialLocalPart={loaderData?.initialLocalPart} />;
+  return (
+    <>
+      <TempMailApp initialLocalPart={loaderData?.initialLocalPart} />
+      {/* Below-dashboard sections (v6): how-it-works + inbox-ready */}
+      <HomeSections />
+    </>
+  );
 }

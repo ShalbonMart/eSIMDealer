@@ -1,5 +1,5 @@
 import type { Route } from "./+types/blog";
-import { CalendarClock, Link2, ShieldCheck, Zap } from "lucide-react";
+import { Archive, Link2, ShieldCheck, Zap } from "lucide-react";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -17,7 +17,7 @@ const POSTS = [
     icon: Zap,
     title: "What is a temporary email address?",
     date: "Getting started",
-    body: "A temporary (disposable) email address is a real inbox you can use instantly — no sign-up, no password. You get a fresh @esimdealer.net address the moment you open this site, receive mail in seconds, and the inbox deletes itself after 7 days. It is perfect for one-off sign-ups where you do not want to hand out your personal address.",
+    body: "A temporary (disposable) email address is a real inbox you can use instantly — no sign-up, no password. You get a fresh @esimdealer.net address the moment you open this site, receive mail in seconds, and your mail stays in the inbox until you delete it. It is perfect for one-off sign-ups where you do not want to hand out your personal address.",
   },
   {
     icon: ShieldCheck,
@@ -32,10 +32,10 @@ const POSTS = [
     body: "Your mail is stored by address, not by browser. Tap “Save Link” on the dashboard and keep the private link it copies — open it on any phone or computer and you will see the same inbox. You can also reopen an old inbox any time by typing its name into “Change Email”.",
   },
   {
-    icon: CalendarClock,
-    title: "Auto Delete in 7 Days — how it works",
+    icon: Archive,
+    title: "Your mail stays until you delete it",
     date: "Privacy",
-    body: "Every inbox and its attachments are stored with a 7-day expiry. After 7 days the data is gone for good — there is no archive and no backup. If you need to keep something (a licence key, a receipt, a QR code), download or copy it before the week is up.",
+    body: "There is no auto-delete here: your inbox and its attachments stay saved until you decide to remove them — delete one message from the reader, clear the whole inbox, or delete the address itself. If something matters (a licence key, a receipt, a QR code), download or copy it as well — a saved copy is always yours.",
   },
 ] as const;
 
