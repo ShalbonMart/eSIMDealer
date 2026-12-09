@@ -199,18 +199,26 @@ function AttachmentButtons({ att, light = false }: { att: TempAttachment; light?
 }
 
 function ReaderAttachments({ attachments }: { attachments: TempAttachment[] }) {
-  const images = attachments.filter(
+  // Inline images (carrying a Content-ID) render inside the mail body at
+  // their proper position — listing them again here would duplicate them.
+  const inlineRendered = attachments.filter(
+    (a) => a.stored && a.url && a.contentId && a.contentType.startsWith("image/"),
+  );
+  const rest = attachments.filter((a) => !inlineRendered.includes(a));
+  const images = rest.filter(
     (a) => a.stored && a.url && a.contentType.startsWith("image/"),
   );
-  const media = attachments.filter(
+  const media = rest.filter(
     (a) =>
       a.stored &&
       a.url &&
       (a.contentType.startsWith("video/") || a.contentType.startsWith("audio/")),
   );
   const shown = new Set([...images, ...media]);
-  const files = attachments.filter((a) => !shown.has(a));
-  const totalSize = attachments.reduce((sum, a) => sum + (a.size || 0), 0);
+  const files = rest.filter((a) => !shown.has(a));
+  const totalSize = rest.reduce((sum, a) => sum + (a.size || 0), 0);
+
+  if (rest.length === 0) return null;
 
   return (
     <section className="mt-5 rounded-3xl bg-[#f2f8fe] p-4 ring-1 ring-[#e3eefc] dark:bg-[#0e2a4a] dark:ring-[#1d4066] sm:p-5">
@@ -220,7 +228,7 @@ function ReaderAttachments({ attachments }: { attachments: TempAttachment[] }) {
         </span>
         Attachments
         <span className="rounded-full bg-[#0b6ae0] px-2.5 py-0.5 text-xs font-extrabold text-white">
-          {attachments.length}
+          {rest.length}
         </span>
         <span className="text-xs font-semibold text-[#5b7292] dark:text-[#9db8d4]">
           {formatBytes(totalSize)} total
@@ -682,9 +690,21 @@ export function TempMailApp({
             </h3>
             <p className="mx-auto mt-1 max-w-md text-[#5b7292] dark:text-[#9db8d4]">
               <strong className="break-all">{address}</strong> is saved to an account, so only its
-              owner can read this inbox. Log in as the owner (you will find Log in in the menu),
-              or tap “Change Email” to use a different address.
+              owner can read this inbox.
             </p>
+            {!user ? (
+              <a
+                href={`/login?next=${encodeURIComponent(privateLinkFor(localPart))}`}
+                className="mt-5 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-blue-500/30 transition hover:brightness-105"
+              >
+                <Lock className="h-4 w-4" /> Log in to view this inbox
+              </a>
+            ) : (
+              <p className="mx-auto mt-3 max-w-md text-sm text-[#7d93af] dark:text-[#7d9cbd]">
+                You are logged in with a different account. Log out from the menu and log in as
+                the owner, or tap “Change Email” to use a different address.
+              </p>
+            )}
           </div>
         ) : loading && messages.length === 0 ? (
           <div className="px-6 py-16 text-center text-[#5b7292] dark:text-[#9db8d4]">
@@ -839,7 +859,7 @@ export function TempMailApp({
                     {fullMessage.html ? (
                       <iframe
                         title="Email content"
-                        sandbox="allow-popups allow-popups-to-escape-sandbox"
+                        sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
                         srcDoc={buildEmailSrcDoc(fullMessage.html)}
                         className="h-[440px] w-full bg-white"
                       />
