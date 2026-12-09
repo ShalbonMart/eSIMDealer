@@ -7,7 +7,7 @@ export function meta({}: Route.MetaArgs) {
     {
       name: "description",
       content:
-        "Frequently asked questions about the eSIMDealer.net temporary email service: how it works, the 7-day auto-delete, private links, and attachments.",
+        "Frequently asked questions about the eSIMDealer.net temporary email service: how it works, how long mail is kept, private links, and attachments.",
     },
   ];
 }
@@ -23,7 +23,7 @@ const FAQS = [
   },
   {
     q: "How long do my emails stay in the inbox?",
-    a: "7 days. Inboxes and attachments are stored with a 7-day expiry and are then deleted automatically and permanently. Download anything important before then.",
+    a: "Your mail stays in the inbox until you delete it — there is no auto-delete. Remove single messages from the reader, or use “Clear All” to empty an inbox. Saved addresses in your account work the same way.",
   },
   {
     q: "How do I get the same inbox back later?",
