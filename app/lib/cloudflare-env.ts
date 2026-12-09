@@ -9,7 +9,7 @@ import { createContext } from "react-router";
 /** The subset of the Workers KV API this app uses. */
 export interface MailKVNamespace {
   get(key: string): Promise<string | null>;
-  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+  put(key: string, value: string): Promise<void>;
   delete(key: string): Promise<void>;
 }
 

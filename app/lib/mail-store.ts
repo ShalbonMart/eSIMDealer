@@ -21,13 +21,12 @@ import type { MailKVNamespace } from "~/lib/cloudflare-env";
 export const MAX_MESSAGES_PER_INBOX = 50;
 
 /**
- * Auto-delete window shown on the site ("Auto Delete: 7 Days").
- * Every KV write for tempmail data carries this TTL, so inboxes and
- * attachment bytes expire 7 days after they were last written.
- * NOTE: the MamunEsim source this was adapted from had NO expiry —
- * the 7-day TTL is new for eSIMDealer.net, to match its badge.
+ * No expiry: mail stays in KV until the user deletes it.
+ * KV writes here carry NO expirationTtl (v4, 2026-12-09 — the 7-day
+ * auto-delete was removed at the user's request). NOTE: messages stored
+ * before v4 keep the expiry they were written with — KV cannot un-expire
+ * a key without rewriting it; everything written after v4 never expires.
  */
-export const INBOX_TTL_SECONDS = 7 * 24 * 60 * 60; // 604800
 
 /** Storage caps for attachments (raw, pre-base64 byte counts). */
 export const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
@@ -89,7 +88,7 @@ export async function saveAttachment(
     contentType,
     data: bytesToBase64(bytes),
   };
-  await kv.put(attachmentKey(address, messageId, index), JSON.stringify(envelope), { expirationTtl: INBOX_TTL_SECONDS });
+  await kv.put(attachmentKey(address, messageId, index), JSON.stringify(envelope));
 }
 
 /** Read one attachment back from KV. Returns null when absent/corrupt. */
@@ -173,7 +172,7 @@ export async function appendToInbox(
     0,
     MAX_MESSAGES_PER_INBOX,
   );
-  await kv.put(inboxKey(address), JSON.stringify(next), { expirationTtl: INBOX_TTL_SECONDS });
+  await kv.put(inboxKey(address), JSON.stringify(next));
   return next;
 }
 
@@ -192,7 +191,7 @@ export async function deleteFromInbox(
   const removed = existing.find((m) => m.id === id);
   const next = existing.filter((m) => m.id !== id);
   if (next.length !== existing.length) {
-    await kv.put(inboxKey(address), JSON.stringify(next), { expirationTtl: INBOX_TTL_SECONDS });
+    await kv.put(inboxKey(address), JSON.stringify(next));
     if (removed?.attachments?.length && typeof kv.delete === "function") {
       await Promise.all(
         removed.attachments.map(async (meta, index) => {
