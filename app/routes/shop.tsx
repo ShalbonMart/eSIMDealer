@@ -1,7 +1,7 @@
 import type { Route } from "./+types/shop";
 import { Button, Card, Chip } from "@heroui/react";
 import {
-  Bitcoin, Check, Globe, MessageCircle, ShieldCheck, Signal, Zap, type LucideIcon,
+  Bitcoin, Check, Globe, MessageCircle, QrCode, ShieldCheck, Signal, Wifi, Zap, type LucideIcon,
 } from "lucide-react";
 import { Link } from "react-router";
 import { SHOP_PRODUCTS, formatBDT, whatsappOrderLink, type ShopProduct } from "~/lib/products";
@@ -12,7 +12,7 @@ export function meta({}: Route.MetaArgs) {
     {
       name: "description",
       content:
-        "Buy T-Mobile and AT&T eSIM plans, T-Mobile HTTP Mega Bump IP and Mega BTC / Ethereum payment access — order on WhatsApp, fast delivery.",
+        "Buy T-Mobile, AT&T, Lycamobile, Utel, Wireless and Gen Mobile eSIM plans — order on WhatsApp, fast delivery by email.",
     },
   ];
 }
@@ -22,6 +22,10 @@ const VISUALS: Record<string, { gradient: string; icon: LucideIcon }> = {
   "tmobile-esim-5gb": { gradient: "from-[#f43f8e] via-[#e20074] to-[#a50057]", icon: Signal },
   "att-esim-5gb": { gradient: "from-[#38b6e3] via-[#0096d6] to-[#00579b]", icon: Signal },
   "tmobile-http-ip": { gradient: "from-[#8b7cf6] via-[#6d4ae0] to-[#4527a0]", icon: Globe },
+  "lycamobile-esim": { gradient: "from-[#f0564a] via-[#d92323] to-[#8f1212]", icon: Signal },
+  "utel-qr-esim": { gradient: "from-[#2dd4bf] via-[#0d9488] to-[#065f46]", icon: QrCode },
+  "wireless-esim": { gradient: "from-[#818cf8] via-[#6366f1] to-[#3730a3]", icon: Wifi },
+  "genmobile-esim": { gradient: "from-[#fda040] via-[#f97316] to-[#c2410c]", icon: Signal },
   "mega-btc-eth": { gradient: "from-[#f5b93f] via-[#f7931a] to-[#c2570b]", icon: Bitcoin },
 };
 
