@@ -5,8 +5,9 @@ import {
   Barcode, Hash, KeyRound, Mail, MapPin, MessageCircle, Phone, ShieldCheck, Smartphone, User, Zap,
 } from "lucide-react";
 import { useNavigate } from "react-router";
-import { SHOP_PRODUCTS, formatBDT } from "~/lib/products";
+import { SHOP_PRODUCTS, formatBDT, formatUSD } from "~/lib/products";
 import { ACTIVATION_ORDER_KEY, type ActivationOrder } from "~/lib/activation";
+import { useLang } from "~/lib/i18n";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -45,6 +46,7 @@ const BANNER_CSS = `
 `;
 
 function CarrierBanner({ productId }: { productId: string }) {
+  const { t } = useLang();
   const product = ESIM_PRODUCTS.find((p) => p.id === productId);
   const brand = BRAND_BY_PRODUCT[productId];
   if (!product || !brand) return null;
@@ -65,14 +67,16 @@ function CarrierBanner({ productId }: { productId: string }) {
       <div className="relative flex items-center justify-between gap-4 px-5 py-4">
         <div>
           <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-white/75">
-            {product.renewal ? "Renewal · 1 more month" : "New activation"}
+            {product.renewal ? t("act.bannerRenew") : t("act.bannerNew")}
           </p>
           <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-white">{brand.name}</p>
           <p className="text-[13px] font-semibold text-white/85">{product.name}</p>
         </div>
         <div className="shrink-0 rounded-2xl bg-white/15 px-4 py-2.5 text-right ring-1 ring-white/30 backdrop-blur-sm">
           <p className="text-lg font-extrabold leading-none text-white">{formatBDT(product.price)}</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/75">BDT</p>
+          <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/75">
+            BDT · {formatUSD(product.price)} USD
+          </p>
         </div>
       </div>
     </div>
@@ -106,6 +110,7 @@ function Field({
 const digitsOnly = (v: string) => v.replace(/\D/g, "");
 
 export default function ActivationPage() {
+  const { t } = useLang();
   const navigate = useNavigate();
   const [form, setForm] = React.useState({
     productId: ESIM_PRODUCTS[0]?.id ?? "",
@@ -131,15 +136,15 @@ export default function ActivationPage() {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!product) return setError("Please choose a product.");
+    if (!product) return setError(t("err.product"));
 
     let order: ActivationOrder;
     if (isRenewal) {
       if (digitsOnly(form.number).length < 7) {
-        return setError("Please enter the number you want to renew.");
+        return setError(t("err.number"));
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-        return setError("Please enter a valid email address.");
+        return setError(t("err.email"));
       }
       order = {
         productId: product.id,
@@ -149,25 +154,25 @@ export default function ActivationPage() {
         email: form.email.trim(),
       };
     } else {
-      if (form.firstName.trim().length < 1) return setError("Please enter your first name.");
-      if (form.lastName.trim().length < 1) return setError("Please enter your last name.");
+      if (form.firstName.trim().length < 1) return setError(t("err.first"));
+      if (form.lastName.trim().length < 1) return setError(t("err.last"));
       if (digitsOnly(form.imei).length !== 15) {
-        return setError("Please enter the correct 15-digit IMEI of your phone (dial *#06# to find it).");
+        return setError(t("err.imei"));
       }
       if (digitsOnly(form.eid).length !== 32) {
-        return setError("Please enter the correct 32-digit EID of your phone (dial *#06# or check Settings → About).");
+        return setError(t("err.eid"));
       }
       if (digitsOnly(form.areaCode).length !== 3) {
-        return setError("Please enter a 3-digit area code for your new number (for example 503).");
+        return setError(t("err.area"));
       }
       if (digitsOnly(form.zipCode).length !== 5) {
-        return setError("Please enter a 5-digit ZIP code.");
+        return setError(t("err.zip"));
       }
       if (digitsOnly(form.whatsapp).length < 7) {
-        return setError("Please enter your WhatsApp number so we can reach you about the order.");
+        return setError(t("err.whatsapp"));
       }
       if (!agree) {
-        return setError("Please confirm that your phone supports eSIM — activation is not possible on a phone without eSIM support.");
+        return setError(t("err.agree"));
       }
       order = {
         productId: product.id,
@@ -196,43 +201,42 @@ export default function ActivationPage() {
       <style>{BANNER_CSS}</style>
       <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#2f8ff7] via-[#0b6ae0] to-[#084f9e] p-6 shadow-xl shadow-blue-900/20 sm:p-8">
         <Chip className="bg-white/15 font-bold text-white ring-1 ring-white/30" size="sm">
-          eSIM Activation &amp; Renewal
+          {t("act.chip")}
         </Chip>
         <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-          Activate or renew your eSIM
+          {t("act.title")}
         </h1>
         <p className="mt-2 max-w-md text-[15px] font-medium leading-relaxed text-[#dbeafe]">
-          New activation needs your phone&apos;s IMEI and EID. Renewal only needs your number —
-          then confirm the order on the checkout page.
+          {t("act.sub")}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <span className="flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-xs font-bold text-white ring-1 ring-white/25">
-            <Zap className="h-3.5 w-3.5" /> Fast activation
+            <Zap className="h-3.5 w-3.5" /> {t("act.fast")}
           </span>
           <span className="flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-xs font-bold text-white ring-1 ring-white/25">
-            <ShieldCheck className="h-3.5 w-3.5" /> New activation numbers
+            <ShieldCheck className="h-3.5 w-3.5" /> {t("act.newNumbers")}
           </span>
           <span className="flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-xs font-bold text-white ring-1 ring-white/25">
-            <MessageCircle className="h-3.5 w-3.5" /> WhatsApp support
+            <MessageCircle className="h-3.5 w-3.5" /> {t("shop.whatsappSupport")}
           </span>
         </div>
       </section>
 
       <section className="mt-5 rounded-[1.75rem] bg-white/95 p-6 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066] sm:p-8">
         <form onSubmit={submit} className="space-y-4" noValidate>
-          <Field label="Choose your eSIM" icon={Smartphone}>
+          <Field label={t("act.choose")} icon={Smartphone}>
             <select className={inputClass} value={form.productId} onChange={set("productId")}>
-              <optgroup label="New activation">
+              <optgroup label={t("act.groupNew")}>
                 {ESIM_PRODUCTS.filter((p) => !p.renewal).map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} — {formatBDT(p.price)}
+                    {p.name} — {formatBDT(p.price)} ({formatUSD(p.price)})
                   </option>
                 ))}
               </optgroup>
-              <optgroup label="Renewal (1 more month)">
+              <optgroup label={t("act.groupRenew")}>
                 {ESIM_PRODUCTS.filter((p) => p.renewal).map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} — {formatBDT(p.price)}
+                    {p.name} — {formatBDT(p.price)} ({formatUSD(p.price)})
                   </option>
                 ))}
               </optgroup>
@@ -243,7 +247,7 @@ export default function ActivationPage() {
 
           {isRenewal ? (
             <>
-              <Field label="Your number" icon={Phone} hint="The eSIM number you want to renew for 1 more month.">
+              <Field label={t("act.number")} icon={Phone} hint={t("act.numberHint")}>
                 <input
                   className={inputClass}
                   type="tel"
@@ -253,7 +257,7 @@ export default function ActivationPage() {
                   autoComplete="tel"
                 />
               </Field>
-              <Field label="PIN (optional)" icon={KeyRound}>
+              <Field label={t("act.pin")} icon={KeyRound}>
                 <input
                   className={inputClass}
                   inputMode="numeric"
@@ -262,7 +266,7 @@ export default function ActivationPage() {
                   onChange={set("pin")}
                 />
               </Field>
-              <Field label="Email" icon={Mail}>
+              <Field label={t("act.email")} icon={Mail}>
                 <input
                   className={inputClass}
                   type="email"
@@ -276,7 +280,7 @@ export default function ActivationPage() {
           ) : (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="First name" icon={User}>
+                <Field label={t("act.firstName")} icon={User}>
                   <input
                     className={inputClass}
                     placeholder="First name"
@@ -285,7 +289,7 @@ export default function ActivationPage() {
                     autoComplete="given-name"
                   />
                 </Field>
-                <Field label="Last name" icon={User}>
+                <Field label={t("act.lastName")} icon={User}>
                   <input
                     className={inputClass}
                     placeholder="Last name"
@@ -296,7 +300,7 @@ export default function ActivationPage() {
                 </Field>
               </div>
 
-              <Field label="IMEI" icon={Hash} hint="Dial *#06# on your phone to see the IMEI (15 digits).">
+              <Field label={t("act.imei")} icon={Hash} hint={t("act.imeiHint")}>
                 <input
                   className={inputClass}
                   inputMode="numeric"
@@ -306,7 +310,7 @@ export default function ActivationPage() {
                 />
               </Field>
 
-              <Field label="EID" icon={Barcode} hint="The 32-digit EID is shown with the IMEI (*#06#) or in Settings → About.">
+              <Field label={t("act.eid")} icon={Barcode} hint={t("act.eidHint")}>
                 <input
                   className={inputClass}
                   inputMode="numeric"
@@ -317,7 +321,7 @@ export default function ActivationPage() {
               </Field>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Area code" icon={Phone} hint="For your new number, e.g. 503.">
+                <Field label={t("act.areaCode")} icon={Phone} hint={t("act.areaHint")}>
                   <input
                     className={inputClass}
                     inputMode="numeric"
@@ -326,7 +330,7 @@ export default function ActivationPage() {
                     onChange={set("areaCode")}
                   />
                 </Field>
-                <Field label="ZIP code" icon={MapPin}>
+                <Field label={t("act.zip")} icon={MapPin}>
                   <input
                     className={inputClass}
                     inputMode="numeric"
@@ -338,7 +342,7 @@ export default function ActivationPage() {
                 </Field>
               </div>
 
-              <Field label="WhatsApp number" icon={MessageCircle}>
+              <Field label={t("act.whatsapp")} icon={MessageCircle}>
                 <input
                   className={inputClass}
                   type="tel"
@@ -357,8 +361,7 @@ export default function ActivationPage() {
                   onChange={(e) => setAgree(e.target.checked)}
                 />
                 <span className="text-sm font-bold leading-snug text-[#33567d] dark:text-[#cfe4fb]">
-                  I agree that my phone supports eSIM. I understand activation is not possible on a
-                  phone without eSIM support.
+                  {t("act.agree")}
                 </span>
               </label>
             </>
@@ -374,10 +377,10 @@ export default function ActivationPage() {
             type="submit"
             className="min-h-12 w-full rounded-full bg-gradient-to-b from-[#2bcf5f] to-[#16a34a] text-base font-bold text-white shadow-lg shadow-green-500/30 transition hover:brightness-105 active:scale-[0.99]"
           >
-            Continue to checkout →
+            {t("act.continue")}
           </button>
           <p className="text-center text-xs font-medium text-[#7d93af] dark:text-[#7d9cbd]">
-            No payment is taken yet — you confirm the order and pay on the next step.
+            {t("act.noPaymentYet")}
           </p>
         </form>
       </section>

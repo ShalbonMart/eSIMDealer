@@ -4,7 +4,8 @@ import {
   Bitcoin, Check, Globe, MessageCircle, QrCode, RefreshCw, ShieldCheck, Signal, Wifi, Zap, type LucideIcon,
 } from "lucide-react";
 import { Link } from "react-router";
-import { SHOP_PRODUCTS, formatBDT, whatsappOrderLink, type ShopProduct } from "~/lib/products";
+import { SHOP_PRODUCTS, formatBDT, formatUSD, whatsappOrderLink, type ShopProduct } from "~/lib/products";
+import { useLang } from "~/lib/i18n";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -65,6 +66,7 @@ function EsimArtwork() {
 }
 
 function ProductCard({ product }: { product: ShopProduct }) {
+  const { t } = useLang();
   const visual = VISUALS[product.id] ?? VISUALS["tmobile-esim-5gb"];
   const Icon = visual.icon;
   const features = product.detail.split("·").map((f) => f.trim()).filter(Boolean);
@@ -112,11 +114,14 @@ function ProductCard({ product }: { product: ShopProduct }) {
             </li>
           ))}
         </ul>
-        <p className="mt-5 flex items-end gap-1.5">
+        <p className="mt-5 flex flex-wrap items-end gap-x-2 gap-y-0.5">
           <span className="text-[32px] font-extrabold leading-none text-[#0b6ae0] dark:text-[#5ea9fb]">
             {formatBDT(product.price)}
           </span>
           <span className="pb-0.5 text-xs font-bold text-[#5b7292] dark:text-[#9db8d4]">BDT</span>
+          <span className="pb-0.5 text-sm font-bold text-[#16a34a] dark:text-[#4ade80]">
+            {formatUSD(product.price)} USD
+          </span>
         </p>
       </Card.Content>
 
@@ -127,10 +132,10 @@ function ProductCard({ product }: { product: ShopProduct }) {
           onPress={() => window.open(whatsappOrderLink(product), "_blank", "noopener")}
           className="min-h-12 rounded-full bg-gradient-to-b from-[#2bcf5f] to-[#16a34a] text-base font-bold text-white shadow-lg shadow-green-500/30 transition hover:brightness-105"
         >
-          <MessageCircle className="h-5 w-5" /> Order on WhatsApp
+          <MessageCircle className="h-5 w-5" /> {t("shop.order")}
         </Button>
         <span className="text-[11px] font-semibold text-[#5b7292] dark:text-[#9db8d4]">
-          Fast reply · Instant delivery after payment
+          {t("shop.fastReply")}
         </span>
       </Card.Footer>
     </Card>
@@ -138,6 +143,7 @@ function ProductCard({ product }: { product: ShopProduct }) {
 }
 
 export default function ShopPage() {
+  const { t } = useLang();
   return (
     <div className="pb-6 pt-4">
       {/* ── Hero banner ─────────────────────────────────────────── */}
@@ -147,24 +153,23 @@ export default function ShopPage() {
         <div className="relative flex flex-col items-start gap-8 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1">
             <Chip className="bg-white/15 font-bold text-white ring-1 ring-white/35 backdrop-blur-sm">
-              Premium eSIM Store
+              {t("shop.chip")}
             </Chip>
             <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-              Shop
+              {t("shop.title")}
             </h1>
             <p className="mt-3 max-w-md text-[15px] font-medium leading-relaxed text-[#dbeafe]">
-              Original T-Mobile, AT&amp;T, Lycamobile and more eSIM plans —
-              order in one tap on WhatsApp and get fast delivery by email.
+              {t("shop.sub")}
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               <span className="flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-xs font-bold text-white ring-1 ring-white/25">
-                <Zap className="h-3.5 w-3.5" /> Instant delivery
+                <Zap className="h-3.5 w-3.5" /> {t("shop.instant")}
               </span>
               <span className="flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-xs font-bold text-white ring-1 ring-white/25">
-                <ShieldCheck className="h-3.5 w-3.5" /> Trusted seller
+                <ShieldCheck className="h-3.5 w-3.5" /> {t("shop.trusted")}
               </span>
               <span className="flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-xs font-bold text-white ring-1 ring-white/25">
-                <MessageCircle className="h-3.5 w-3.5" /> WhatsApp support
+                <MessageCircle className="h-3.5 w-3.5" /> {t("shop.whatsappSupport")}
               </span>
             </div>
           </div>
@@ -182,11 +187,11 @@ export default function ShopPage() {
       </div>
 
       <p className="mt-6 rounded-[1.75rem] bg-white/95 px-5 py-4 text-sm font-semibold text-[#33567d] shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:text-[#cfe4fb] dark:ring-[#1d4066]">
-        Buying an eSIM activation? Use a free inbox from the{" "}
+        {t("shop.notePre")}{" "}
         <Link to="/" className="font-bold text-[#0b6ae0] underline dark:text-[#5ea9fb]">
-          home page
+          {t("shop.noteLink")}
         </Link>{" "}
-        as your activation email — the QR code and details land right in it.
+        {t("shop.notePost")}
       </p>
     </div>
   );
