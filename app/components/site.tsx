@@ -283,6 +283,17 @@ export function Footer() {
         Free temporary email for sign-ups and verification codes. Mail stays until you delete it. ©{" "}
         {new Date().getFullYear()} eSIMDealer.net
       </p>
+      <nav className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs font-semibold text-[#33567d] dark:text-[#9db8d4]">
+        <Link to="/terms" className="hover:text-[#0b6ae0] hover:underline">
+          Terms of Service
+        </Link>
+        <Link to="/privacy" className="hover:text-[#0b6ae0] hover:underline">
+          Privacy Policy
+        </Link>
+        <Link to="/refund-policy" className="hover:text-[#0b6ae0] hover:underline">
+          Refund Policy
+        </Link>
+      </nav>
     </footer>
   );
 }
