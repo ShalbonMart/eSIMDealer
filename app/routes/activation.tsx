@@ -22,15 +22,62 @@ export function meta({}: Route.MetaArgs) {
 /** eSIM products only — the BTC payment product is not an activation. */
 const ESIM_PRODUCTS = SHOP_PRODUCTS.filter((p) => p.id !== "mega-btc-eth");
 
-/** Carrier brand tiles (gradient banners, shown above the form). */
-const BRANDS = [
-  { name: "T-Mobile", sub: "USA eSIM", gradient: "from-[#f43f8e] via-[#e20074] to-[#a50057]" },
-  { name: "AT&T", sub: "USA eSIM", gradient: "from-[#38b6e3] via-[#0096d6] to-[#00579b]" },
-  { name: "Lycamobile", sub: "USA eSIM", gradient: "from-[#f0564a] via-[#d92323] to-[#8f1212]" },
-  { name: "Utel", sub: "QR eSIM", gradient: "from-[#2dd4bf] via-[#0d9488] to-[#065f46]" },
-  { name: "Wireless", sub: "USA eSIM", gradient: "from-[#818cf8] via-[#6366f1] to-[#3730a3]" },
-  { name: "Gen Mobile", sub: "USA eSIM", gradient: "from-[#fda040] via-[#f97316] to-[#c2410c]" },
-] as const;
+/** Carrier brand for the animated strip banner (follows the selected product). */
+const BRAND_BY_PRODUCT: Record<string, { name: string; stops: [string, string, string] }> = {
+  "tmobile-esim-5gb": { name: "T-Mobile", stops: ["#f43f8e", "#e20074", "#a50057"] },
+  "tmobile-renew": { name: "T-Mobile", stops: ["#f43f8e", "#e20074", "#a50057"] },
+  "att-esim-5gb": { name: "AT&T", stops: ["#38b6e3", "#0096d6", "#00579b"] },
+  "att-renew": { name: "AT&T", stops: ["#38b6e3", "#0096d6", "#00579b"] },
+  "lycamobile-esim": { name: "Lycamobile", stops: ["#f0564a", "#d92323", "#8f1212"] },
+  "lycamobile-renew": { name: "Lycamobile", stops: ["#f0564a", "#d92323", "#8f1212"] },
+  "utel-qr-esim": { name: "Utel", stops: ["#2dd4bf", "#0d9488", "#065f46"] },
+  "wireless-esim": { name: "Wireless", stops: ["#818cf8", "#6366f1", "#3730a3"] },
+  "genmobile-esim": { name: "Gen Mobile", stops: ["#fda040", "#f97316", "#c2410c"] },
+};
+
+/** Keyframes for the "live video" feel of the carrier banner. */
+const BANNER_CSS = `
+@keyframes ab-pan { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+@keyframes ab-float { 0%, 100% { transform: translateY(0) translateX(0); } 50% { transform: translateY(-14px) translateX(10px); } }
+@keyframes ab-float2 { 0%, 100% { transform: translateY(0) translateX(0); } 50% { transform: translateY(12px) translateX(-12px); } }
+@keyframes ab-shine { 0% { transform: translateX(-130%) skewX(-18deg); } 55%, 100% { transform: translateX(240%) skewX(-18deg); } }
+@keyframes ab-in { from { opacity: 0; transform: translateY(8px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+`;
+
+function CarrierBanner({ productId }: { productId: string }) {
+  const product = ESIM_PRODUCTS.find((p) => p.id === productId);
+  const brand = BRAND_BY_PRODUCT[productId];
+  if (!product || !brand) return null;
+  const [a, b, c] = brand.stops;
+  return (
+    <div
+      key={productId}
+      className="relative overflow-hidden rounded-2xl shadow-lg"
+      style={{
+        backgroundImage: `linear-gradient(115deg, ${a}, ${b}, ${c}, ${b}, ${a})`,
+        backgroundSize: "220% 220%",
+        animation: "ab-pan 9s ease-in-out infinite, ab-in 0.45s ease both",
+      }}
+    >
+      <div className="pointer-events-none absolute -right-6 -top-10 h-32 w-32 rounded-full bg-white/15" style={{ animation: "ab-float 7s ease-in-out infinite" }} aria-hidden="true" />
+      <div className="pointer-events-none absolute -bottom-12 left-1/3 h-28 w-28 rounded-full bg-white/10" style={{ animation: "ab-float2 9s ease-in-out infinite" }} aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent" style={{ animation: "ab-shine 3.8s ease-in-out infinite" }} aria-hidden="true" />
+      <div className="relative flex items-center justify-between gap-4 px-5 py-4">
+        <div>
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-white/75">
+            {product.renewal ? "Renewal · 1 more month" : "New activation"}
+          </p>
+          <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-white">{brand.name}</p>
+          <p className="text-[13px] font-semibold text-white/85">{product.name}</p>
+        </div>
+        <div className="shrink-0 rounded-2xl bg-white/15 px-4 py-2.5 text-right ring-1 ring-white/30 backdrop-blur-sm">
+          <p className="text-lg font-extrabold leading-none text-white">{formatBDT(product.price)}</p>
+          <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/75">BDT</p>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const inputClass =
   "min-h-11 w-full rounded-xl bg-white px-4 py-3 text-[15px] font-medium text-[#0a2a52] ring-1 ring-[#c9def5] outline-none transition placeholder:text-[#7d93af] focus:ring-2 focus:ring-[#1b7ef5] dark:bg-[#0a2038] dark:text-white dark:ring-[#1d4066]";
@@ -91,15 +138,15 @@ export default function ActivationPage() {
       if (digitsOnly(form.number).length < 7) {
         return setError("Please enter the number you want to renew.");
       }
-      if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-        return setError("The email looks incorrect — please check it or leave it empty.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+        return setError("Please enter a valid email address.");
       }
       order = {
         productId: product.id,
         kind: "renewal",
         number: form.number.trim(),
         pin: form.pin.trim() || undefined,
-        email: form.email.trim() || undefined,
+        email: form.email.trim(),
       };
     } else {
       if (form.firstName.trim().length < 1) return setError("Please enter your first name.");
@@ -146,6 +193,7 @@ export default function ActivationPage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl pb-10 pt-4">
+      <style>{BANNER_CSS}</style>
       <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#2f8ff7] via-[#0b6ae0] to-[#084f9e] p-6 shadow-xl shadow-blue-900/20 sm:p-8">
         <Chip className="bg-white/15 font-bold text-white ring-1 ring-white/30" size="sm">
           eSIM Activation &amp; Renewal
@@ -170,22 +218,6 @@ export default function ActivationPage() {
         </div>
       </section>
 
-      {/* Carrier brand banners */}
-      <section className="mt-5">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {BRANDS.map((b) => (
-            <div
-              key={b.name}
-              className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${b.gradient} px-4 py-4 shadow-md transition hover:-translate-y-0.5 hover:shadow-lg`}
-            >
-              <div className="absolute -right-4 -top-6 h-16 w-16 rounded-full bg-white/15" aria-hidden="true" />
-              <p className="relative text-base font-extrabold tracking-tight text-white">{b.name}</p>
-              <p className="relative mt-0.5 text-[11px] font-bold uppercase tracking-wider text-white/75">{b.sub}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
       <section className="mt-5 rounded-[1.75rem] bg-white/95 p-6 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066] sm:p-8">
         <form onSubmit={submit} className="space-y-4" noValidate>
           <Field label="Choose your eSIM" icon={Smartphone}>
@@ -206,6 +238,8 @@ export default function ActivationPage() {
               </optgroup>
             </select>
           </Field>
+
+          <CarrierBanner productId={form.productId} />
 
           {isRenewal ? (
             <>
@@ -228,7 +262,7 @@ export default function ActivationPage() {
                   onChange={set("pin")}
                 />
               </Field>
-              <Field label="Email (optional)" icon={Mail}>
+              <Field label="Email" icon={Mail}>
                 <input
                   className={inputClass}
                   type="email"
