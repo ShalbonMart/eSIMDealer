@@ -30,11 +30,37 @@ export const SHOP_PRODUCTS: ShopProduct[] = [
     detail: "5GB data · Unlimited text & calls · 1 month",
     price: 5000,
   },
+  // TEMPORARILY REMOVED 2026-12-10 (owner request, for the Paddle
+  // application review — IP/proxy-type product). Restore by uncommenting.
+  // {
+  //   id: "tmobile-http-ip",
+  //   name: "T-Mobile HTTP Mega Bump IP",
+  //   detail: "HTTP IP · 1 month · Mega Bump · Best IP, no ban issue",
+  //   price: 2250,
+  // },
   {
-    id: "tmobile-http-ip",
-    name: "T-Mobile HTTP Mega Bump IP",
-    detail: "HTTP IP · 1 month · Mega Bump · Best IP, no ban issue",
-    price: 2250,
+    id: "lycamobile-esim",
+    name: "Lycamobile USA E-SIM",
+    detail: "USA eSIM · New activation · QR delivery by email",
+    price: 2000,
+  },
+  {
+    id: "utel-qr-esim",
+    name: "Utel QR E-SIM",
+    detail: "QR eSIM · New activation · Delivery by email",
+    price: 2500,
+  },
+  {
+    id: "wireless-esim",
+    name: "Wireless E-SIM",
+    detail: "USA eSIM · New activation · QR delivery by email",
+    price: 2500,
+  },
+  {
+    id: "genmobile-esim",
+    name: "Gen Mobile E-SIM",
+    detail: "USA eSIM · New activation · QR delivery by email",
+    price: 3000,
   },
   {
     id: "mega-btc-eth",
