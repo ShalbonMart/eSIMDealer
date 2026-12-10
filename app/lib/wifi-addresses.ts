@@ -1,0 +1,392 @@
+/**
+ * Wi-Fi Calling emergency (E911) address directory (v35): 5 addresses
+ * for every US state + DC (255 total), each split into the exact
+ * fields carrier forms ask for — Address 1, Address 2, City, State,
+ * ZIP. Tuple format: [line1, line2, city, zip, areaCode].
+ */
+
+export interface WifiAddress {
+  line1: string;
+  line2: string;
+  city: string;
+  state: string;
+  stateName: string;
+  zip: string;
+  area: string;
+}
+
+type RawState = [string, string, [string, string, string, string, string][]];
+
+const RAW: RawState[] = [
+  ["AL", "Alabama", [
+    ["2100 3rd Ave N", "Suite 400", "Birmingham", "35203", "205"],
+    ["600 Dexter Ave", "", "Montgomery", "36104", "334"],
+    ["100 Church St SW", "", "Huntsville", "35801", "256"],
+    ["11 N Water St", "Suite 2000", "Mobile", "36602", "251"],
+    ["2201 University Blvd", "", "Tuscaloosa", "35401", "205"],
+  ]],
+  ["AK", "Alaska", [
+    ["716 W 4th Ave", "Suite 200", "Anchorage", "99501", "907"],
+    ["155 S Seward St", "", "Juneau", "99801", "907"],
+    ["510 2nd Ave", "", "Fairbanks", "99701", "907"],
+    ["290 E Herning Ave", "", "Wasilla", "99654", "907"],
+    ["330 Harbor Dr", "", "Sitka", "99835", "907"],
+  ]],
+  ["AZ", "Arizona", [
+    ["100 W Washington St", "Suite 1000", "Phoenix", "85003", "602"],
+    ["255 W Alameda St", "", "Tucson", "85701", "520"],
+    ["20 E Main St", "Suite 200", "Mesa", "85201", "480"],
+    ["3939 N Drinkwater Blvd", "", "Scottsdale", "85251", "480"],
+    ["31 E 5th St", "", "Tempe", "85281", "480"],
+  ]],
+  ["AR", "Arkansas", [
+    ["500 W Markham St", "Suite 300", "Little Rock", "72201", "501"],
+    ["113 W Mountain St", "", "Fayetteville", "72701", "479"],
+    ["623 Garrison Ave", "", "Fort Smith", "72901", "479"],
+    ["201 Spring St", "", "Springdale", "72764", "479"],
+    ["300 S Church St", "", "Jonesboro", "72401", "870"],
+  ]],
+  ["CA", "California", [
+    ["633 W 5th St", "Suite 2800", "Los Angeles", "90071", "213"],
+    ["555 California St", "Suite 1000", "San Francisco", "94104", "415"],
+    ["401 B St", "Suite 400", "San Diego", "92101", "619"],
+    ["200 E Santa Clara St", "", "San Jose", "95113", "408"],
+    ["1100 I St", "Suite 300", "Sacramento", "95814", "916"],
+  ]],
+  ["CO", "Colorado", [
+    ["1701 California St", "Suite 2000", "Denver", "80202", "303"],
+    ["30 S Nevada Ave", "Suite 600", "Colorado Springs", "80903", "719"],
+    ["15151 E Alameda Pkwy", "", "Aurora", "80012", "303"],
+    ["300 Laporte Ave", "", "Fort Collins", "80521", "970"],
+    ["1777 Broadway", "Suite 200", "Boulder", "80302", "303"],
+  ]],
+  ["CT", "Connecticut", [
+    ["250 Constitution Plaza", "Suite 100", "Hartford", "06103", "860"],
+    ["165 Church St", "", "New Haven", "06510", "203"],
+    ["999 Broad St", "", "Bridgeport", "06604", "203"],
+    ["888 Washington Blvd", "Suite 700", "Stamford", "06901", "203"],
+    ["235 Grand St", "", "Waterbury", "06702", "203"],
+  ]],
+  ["DE", "Delaware", [
+    ["800 N King St", "Suite 300", "Wilmington", "19801", "302"],
+    ["15 Loockerman Plaza", "", "Dover", "19901", "302"],
+    ["220 Elkton Rd", "", "Newark", "19711", "302"],
+    ["19 W Green St", "", "Middletown", "19709", "302"],
+    ["229 Rehoboth Ave", "", "Rehoboth Beach", "19971", "302"],
+  ]],
+  ["DC", "District of Columbia", [
+    ["1300 Pennsylvania Ave NW", "Suite 400", "Washington", "20004", "202"],
+    ["800 17th St NW", "Suite 800", "Washington", "20006", "202"],
+    ["1100 New York Ave NW", "Suite 300", "Washington", "20005", "202"],
+    ["600 14th St NW", "Suite 200", "Washington", "20005", "202"],
+    ["1200 G St NW", "Suite 600", "Washington", "20005", "202"],
+  ]],
+  ["FL", "Florida", [
+    ["1111 Brickell Ave", "Suite 1500", "Miami", "33131", "305"],
+    ["6000 Universal Blvd", "", "Orlando", "32819", "407"],
+    ["333 S Franklin St", "", "Tampa", "33602", "813"],
+    ["117 W Duval St", "Suite 100", "Jacksonville", "32202", "904"],
+    ["300 S Duval St", "", "Tallahassee", "32301", "850"],
+  ]],
+  ["GA", "Georgia", [
+    ["191 Peachtree St NE", "Suite 2000", "Atlanta", "30303", "404"],
+    ["2 E Bay St", "", "Savannah", "31401", "912"],
+    ["535 Telfair St", "", "Augusta", "30901", "706"],
+    ["1000 Broadway", "Suite 200", "Columbus", "31901", "706"],
+    ["301 College Ave", "", "Athens", "30601", "706"],
+  ]],
+  ["HI", "Hawaii", [
+    ["1000 Bishop St", "Suite 900", "Honolulu", "96813", "808"],
+    ["25 Aupuni St", "", "Hilo", "96720", "808"],
+    ["609 Kailua Rd", "Suite 200", "Kailua", "96734", "808"],
+    ["850 Kamehameha Hwy", "", "Pearl City", "96782", "808"],
+    ["94-144 Farrington Hwy", "", "Waipahu", "96797", "808"],
+  ]],
+  ["ID", "Idaho", [
+    ["150 N Capitol Blvd", "Suite 300", "Boise", "83702", "208"],
+    ["33 E Broadway Ave", "", "Meridian", "83642", "208"],
+    ["411 3rd St S", "", "Nampa", "83651", "208"],
+    ["308 Constitution Way", "", "Idaho Falls", "83402", "208"],
+    ["911 N 7th Ave", "", "Pocatello", "83201", "208"],
+  ]],
+  ["IL", "Illinois", [
+    ["233 S Wacker Dr", "Suite 4000", "Chicago", "60606", "312"],
+    ["300 S 6th St", "", "Springfield", "62701", "217"],
+    ["400 S Eagle St", "", "Naperville", "60540", "630"],
+    ["419 Fulton St", "Suite 200", "Peoria", "61602", "309"],
+    ["425 E State St", "", "Rockford", "61104", "815"],
+  ]],
+  ["IN", "Indiana", [
+    ["200 E Washington St", "Suite 1000", "Indianapolis", "46204", "317"],
+    ["200 E Berry St", "Suite 300", "Fort Wayne", "46802", "260"],
+    ["1 NW Martin Luther King Jr Blvd", "", "Evansville", "47708", "812"],
+    ["227 W Jefferson Blvd", "", "South Bend", "46601", "574"],
+    ["1 Civic Square", "", "Carmel", "46032", "317"],
+  ]],
+  ["IA", "Iowa", [
+    ["400 Locust St", "Suite 300", "Des Moines", "50309", "515"],
+    ["101 1st St SE", "", "Cedar Rapids", "52401", "319"],
+    ["226 W 4th St", "", "Davenport", "52801", "563"],
+    ["405 6th St", "Suite 200", "Sioux City", "51101", "712"],
+    ["410 E Washington St", "", "Iowa City", "52240", "319"],
+  ]],
+  ["KS", "Kansas", [
+    ["455 N Main St", "Suite 1000", "Wichita", "67202", "316"],
+    ["8500 Santa Fe Dr", "", "Overland Park", "66212", "913"],
+    ["701 N 7th St", "", "Kansas City", "66101", "913"],
+    ["215 SE 7th St", "", "Topeka", "66603", "785"],
+    ["100 E Santa Fe St", "", "Olathe", "66061", "913"],
+  ]],
+  ["KY", "Kentucky", [
+    ["500 W Jefferson St", "Suite 2000", "Louisville", "40202", "502"],
+    ["200 E Main St", "Suite 300", "Lexington", "40507", "859"],
+    ["1001 College St", "", "Bowling Green", "42101", "270"],
+    ["638 Madison Ave", "", "Covington", "41011", "859"],
+    ["315 W Main St", "", "Frankfort", "40601", "502"],
+  ]],
+  ["LA", "Louisiana", [
+    ["601 Poydras St", "Suite 2000", "New Orleans", "70130", "504"],
+    ["222 St Louis St", "Suite 500", "Baton Rouge", "70802", "225"],
+    ["505 Travis St", "Suite 300", "Shreveport", "71101", "318"],
+    ["705 W University Ave", "", "Lafayette", "70506", "337"],
+    ["326 Pujo St", "", "Lake Charles", "70601", "337"],
+  ]],
+  ["ME", "Maine", [
+    ["389 Congress St", "", "Portland", "04101", "207"],
+    ["73 Harlow St", "", "Bangor", "04401", "207"],
+    ["16 Cony St", "", "Augusta", "04330", "207"],
+    ["27 Pine St", "", "Lewiston", "04240", "207"],
+    ["25 Cottage Rd", "", "South Portland", "04106", "207"],
+  ]],
+  ["MD", "Maryland", [
+    ["100 Light St", "Suite 1000", "Baltimore", "21202", "410"],
+    ["160 Duke of Gloucester St", "", "Annapolis", "21401", "410"],
+    ["111 Maryland Ave", "", "Rockville", "20850", "301"],
+    ["8600 Colesville Rd", "Suite 400", "Silver Spring", "20910", "301"],
+    ["101 N Court St", "", "Frederick", "21701", "301"],
+  ]],
+  ["MA", "Massachusetts", [
+    ["200 Clarendon St", "Suite 2000", "Boston", "02116", "617"],
+    ["455 Main St", "", "Worcester", "01608", "508"],
+    ["36 Court St", "", "Springfield", "01103", "413"],
+    ["795 Massachusetts Ave", "", "Cambridge", "02139", "617"],
+    ["375 Merrimack St", "", "Lowell", "01852", "978"],
+  ]],
+  ["MI", "Michigan", [
+    ["500 Woodward Ave", "Suite 2000", "Detroit", "48226", "313"],
+    ["300 Monroe Ave NW", "Suite 400", "Grand Rapids", "49503", "616"],
+    ["1 City Square", "", "Warren", "48093", "586"],
+    ["40555 Utica Rd", "", "Sterling Heights", "48313", "586"],
+    ["301 E Huron St", "", "Ann Arbor", "48104", "734"],
+  ]],
+  ["MN", "Minnesota", [
+    ["80 S 8th St", "Suite 3000", "Minneapolis", "55402", "612"],
+    ["15 W Kellogg Blvd", "", "Saint Paul", "55102", "651"],
+    ["201 4th St SE", "", "Rochester", "55904", "507"],
+    ["411 W 1st St", "", "Duluth", "55802", "218"],
+    ["1800 W Old Shakopee Rd", "", "Bloomington", "55431", "952"],
+  ]],
+  ["MS", "Mississippi", [
+    ["200 S Lamar St", "Suite 300", "Jackson", "39201", "601"],
+    ["2309 15th St", "", "Gulfport", "39501", "228"],
+    ["8710 Northwest Dr", "", "Southaven", "38671", "662"],
+    ["200 Forrest St", "", "Hattiesburg", "39401", "601"],
+    ["140 Lameuse St", "", "Biloxi", "39530", "228"],
+  ]],
+  ["MO", "Missouri", [
+    ["1200 Main St", "Suite 2000", "Kansas City", "64105", "816"],
+    ["701 Market St", "Suite 1000", "St. Louis", "63101", "314"],
+    ["840 Boonville Ave", "", "Springfield", "65802", "417"],
+    ["701 E Broadway", "", "Columbia", "65201", "573"],
+    ["111 E Maple Ave", "", "Independence", "64050", "816"],
+  ]],
+  ["MT", "Montana", [
+    ["510 N Broadway", "Suite 300", "Billings", "59101", "406"],
+    ["435 Ryman St", "", "Missoula", "59802", "406"],
+    ["2 Park Dr S", "", "Great Falls", "59401", "406"],
+    ["121 N Willson Ave", "", "Bozeman", "59715", "406"],
+    ["316 N Park Ave", "", "Helena", "59601", "406"],
+  ]],
+  ["NE", "Nebraska", [
+    ["1819 Farnam St", "Suite 1000", "Omaha", "68102", "402"],
+    ["555 S 10th St", "Suite 300", "Lincoln", "68508", "402"],
+    ["210 W Mission Ave", "", "Bellevue", "68005", "402"],
+    ["100 E 1st St", "", "Grand Island", "68801", "308"],
+    ["18 E 22nd St", "", "Kearney", "68847", "308"],
+  ]],
+  ["NV", "Nevada", [
+    ["3600 Las Vegas Blvd S", "", "Las Vegas", "89109", "702"],
+    ["240 Water St", "", "Henderson", "89015", "702"],
+    ["1 E 1st St", "Suite 1000", "Reno", "89501", "775"],
+    ["2250 Las Vegas Blvd N", "", "North Las Vegas", "89030", "702"],
+    ["431 Prater Way", "", "Sparks", "89431", "775"],
+  ]],
+  ["NH", "New Hampshire", [
+    ["1000 Elm St", "Suite 500", "Manchester", "03101", "603"],
+    ["229 Main St", "", "Nashua", "03060", "603"],
+    ["41 Green St", "", "Concord", "03301", "603"],
+    ["288 Central Ave", "", "Dover", "03820", "603"],
+    ["1 Junkins Ave", "", "Portsmouth", "03801", "603"],
+  ]],
+  ["NJ", "New Jersey", [
+    ["110 Edison Place", "Suite 300", "Newark", "07102", "973"],
+    ["30 Montgomery St", "Suite 1000", "Jersey City", "07302", "201"],
+    ["155 Market St", "", "Paterson", "07505", "973"],
+    ["50 Winfield Scott Plaza", "", "Elizabeth", "07201", "908"],
+    ["319 E State St", "", "Trenton", "08608", "609"],
+  ]],
+  ["NM", "New Mexico", [
+    ["400 Marquette Ave NW", "Suite 1000", "Albuquerque", "87102", "505"],
+    ["700 N Main St", "", "Las Cruces", "88001", "575"],
+    ["3200 Civic Center Cir NE", "", "Rio Rancho", "87144", "505"],
+    ["200 Lincoln Ave", "Suite 200", "Santa Fe", "87501", "505"],
+    ["425 N Richardson Ave", "", "Roswell", "88201", "575"],
+  ]],
+  ["NY", "New York", [
+    ["350 5th Ave", "Suite 3000", "New York", "10118", "212"],
+    ["65 Niagara Square", "", "Buffalo", "14202", "716"],
+    ["30 Church St", "", "Rochester", "14614", "585"],
+    ["40 S Broadway", "", "Yonkers", "10701", "914"],
+    ["233 E Washington St", "", "Syracuse", "13202", "315"],
+  ]],
+  ["NC", "North Carolina", [
+    ["101 S Tryon St", "Suite 2000", "Charlotte", "28280", "704"],
+    ["222 W Hargett St", "Suite 300", "Raleigh", "27601", "919"],
+    ["300 W Washington St", "", "Greensboro", "27401", "336"],
+    ["101 City Hall Plaza", "", "Durham", "27701", "919"],
+    ["101 N Main St", "Suite 400", "Winston-Salem", "27101", "336"],
+  ]],
+  ["ND", "North Dakota", [
+    ["200 3rd St N", "", "Fargo", "58102", "701"],
+    ["221 N 5th St", "", "Bismarck", "58501", "701"],
+    ["255 N 4th St", "", "Grand Forks", "58203", "701"],
+    ["10 3rd Ave SW", "", "Minot", "58701", "701"],
+    ["800 4th Ave E", "", "West Fargo", "58078", "701"],
+  ]],
+  ["OH", "Ohio", [
+    ["111 W Nationwide Blvd", "Suite 1000", "Columbus", "43215", "614"],
+    ["200 Public Square", "Suite 2000", "Cleveland", "44114", "216"],
+    ["801 Plum St", "", "Cincinnati", "45202", "513"],
+    ["1 Government Center", "Suite 300", "Toledo", "43604", "419"],
+    ["166 S High St", "", "Akron", "44308", "330"],
+  ]],
+  ["OK", "Oklahoma", [
+    ["201 Robert S Kerr Ave", "Suite 1000", "Oklahoma City", "73102", "405"],
+    ["175 E 2nd St", "Suite 500", "Tulsa", "74103", "918"],
+    ["201 W Gray St", "", "Norman", "73069", "405"],
+    ["220 S 1st St", "", "Broken Arrow", "74012", "918"],
+    ["100 E 1st St", "", "Edmond", "73034", "405"],
+  ]],
+  ["OR", "Oregon", [
+    ["111 SW 5th Ave", "Suite 2000", "Portland", "97204", "503"],
+    ["777 Pearl St", "Suite 200", "Eugene", "97401", "541"],
+    ["555 Liberty St SE", "", "Salem", "97301", "503"],
+    ["1333 NW Eastman Pkwy", "", "Gresham", "97030", "503"],
+    ["150 E Main St", "", "Hillsboro", "97123", "503"],
+  ]],
+  ["PA", "Pennsylvania", [
+    ["1500 Market St", "Suite 2000", "Philadelphia", "19102", "215"],
+    ["414 Grant St", "", "Pittsburgh", "15219", "412"],
+    ["435 Hamilton St", "", "Allentown", "18101", "610"],
+    ["626 State St", "", "Erie", "16501", "814"],
+    ["10 N 2nd St", "Suite 300", "Harrisburg", "17101", "717"],
+  ]],
+  ["RI", "Rhode Island", [
+    ["25 Dorrance St", "Suite 300", "Providence", "02903", "401"],
+    ["869 Park Ave", "", "Cranston", "02910", "401"],
+    ["3275 Post Rd", "", "Warwick", "02886", "401"],
+    ["137 Roosevelt Ave", "", "Pawtucket", "02860", "401"],
+    ["145 Taunton Ave", "", "East Providence", "02914", "401"],
+  ]],
+  ["SC", "South Carolina", [
+    ["1737 Main St", "Suite 300", "Columbia", "29201", "803"],
+    ["80 Broad St", "", "Charleston", "29401", "843"],
+    ["2500 City Hall Ln", "", "North Charleston", "29406", "843"],
+    ["100 Ann Edwards Ln", "", "Mount Pleasant", "29464", "843"],
+    ["206 S Main St", "Suite 200", "Greenville", "29601", "864"],
+  ]],
+  ["SD", "South Dakota", [
+    ["224 W 9th St", "", "Sioux Falls", "57104", "605"],
+    ["300 6th St", "", "Rapid City", "57701", "605"],
+    ["123 S Lincoln St", "", "Aberdeen", "57401", "605"],
+    ["520 3rd St", "", "Brookings", "57006", "605"],
+    ["23 2nd St NE", "", "Watertown", "57201", "605"],
+  ]],
+  ["TN", "Tennessee", [
+    ["333 Commerce St", "Suite 1000", "Nashville", "37201", "615"],
+    ["125 N Main St", "Suite 500", "Memphis", "38103", "901"],
+    ["400 Main St", "Suite 300", "Knoxville", "37902", "865"],
+    ["101 E 11th St", "", "Chattanooga", "37402", "423"],
+    ["1 Public Square", "", "Clarksville", "37040", "931"],
+  ]],
+  ["TX", "Texas", [
+    ["1000 Louisiana St", "Suite 3000", "Houston", "77002", "713"],
+    ["600 E Market St", "", "San Antonio", "78205", "210"],
+    ["1201 Elm St", "Suite 2000", "Dallas", "75270", "214"],
+    ["600 Congress Ave", "Suite 1000", "Austin", "78701", "512"],
+    ["200 Texas St", "", "Fort Worth", "76102", "817"],
+  ]],
+  ["UT", "Utah", [
+    ["451 S State St", "", "Salt Lake City", "84111", "801"],
+    ["3600 S Constitution Blvd", "", "West Valley City", "84119", "801"],
+    ["351 W Center St", "", "Provo", "84601", "801"],
+    ["8000 S Redwood Rd", "", "West Jordan", "84088", "801"],
+    ["56 N State St", "", "Orem", "84057", "801"],
+  ]],
+  ["VT", "Vermont", [
+    ["149 Church St", "", "Burlington", "05401", "802"],
+    ["575 Dorset St", "", "South Burlington", "05403", "802"],
+    ["1 Strongs Ave", "", "Rutland", "05701", "802"],
+    ["2 Lincoln St", "", "Essex Junction", "05452", "802"],
+    ["39 Main St", "", "Montpelier", "05602", "802"],
+  ]],
+  ["VA", "Virginia", [
+    ["2401 Courthouse Dr", "", "Virginia Beach", "23456", "757"],
+    ["810 Union St", "Suite 300", "Norfolk", "23510", "757"],
+    ["306 Cedar Rd", "", "Chesapeake", "23322", "757"],
+    ["900 E Broad St", "", "Richmond", "23219", "804"],
+    ["2100 Clarendon Blvd", "Suite 500", "Arlington", "22201", "703"],
+  ]],
+  ["WA", "Washington", [
+    ["400 Broad St", "", "Seattle", "98109", "206"],
+    ["808 W Spokane Falls Blvd", "", "Spokane", "99201", "509"],
+    ["747 Market St", "Suite 300", "Tacoma", "98402", "253"],
+    ["415 W 6th St", "", "Vancouver", "98660", "360"],
+    ["450 110th Ave NE", "", "Bellevue", "98004", "425"],
+  ]],
+  ["WV", "West Virginia", [
+    ["501 Virginia St E", "", "Charleston", "25301", "304"],
+    ["800 5th Ave", "", "Huntington", "25701", "304"],
+    ["389 Spruce St", "", "Morgantown", "26505", "304"],
+    ["1 Government Square", "", "Parkersburg", "26101", "304"],
+    ["1500 Chapline St", "", "Wheeling", "26003", "304"],
+  ]],
+  ["WI", "Wisconsin", [
+    ["200 E Wells St", "", "Milwaukee", "53202", "414"],
+    ["210 Martin Luther King Jr Blvd", "", "Madison", "53703", "608"],
+    ["100 N Jefferson St", "", "Green Bay", "54301", "920"],
+    ["625 52nd St", "", "Kenosha", "53140", "262"],
+    ["730 Washington Ave", "", "Racine", "53403", "262"],
+  ]],
+  ["WY", "Wyoming", [
+    ["2101 O'Neil Ave", "", "Cheyenne", "82001", "307"],
+    ["200 N David St", "", "Casper", "82601", "307"],
+    ["201 E 5th St", "", "Gillette", "82716", "307"],
+    ["406 Ivinson Ave", "", "Laramie", "82070", "307"],
+    ["212 D St", "", "Rock Springs", "82901", "307"],
+  ]],
+];
+
+export const WIFI_ADDRESSES: WifiAddress[] = RAW.flatMap(([state, stateName, rows]) =>
+  rows.map(([line1, line2, city, zip, area]) => ({
+    line1,
+    line2,
+    city,
+    state,
+    stateName,
+    zip,
+    area,
+  })),
+);
+
+export const WIFI_STATES = RAW.map(([state, stateName]) => ({ state, stateName }));
