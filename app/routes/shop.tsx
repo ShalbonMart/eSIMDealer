@@ -1,7 +1,7 @@
 import type { Route } from "./+types/shop";
 import { Button, Card, Chip } from "@heroui/react";
 import {
-  Bitcoin, Check, Globe, MessageCircle, QrCode, ShieldCheck, Signal, Wifi, Zap, type LucideIcon,
+  Bitcoin, Check, Globe, MessageCircle, QrCode, RefreshCw, ShieldCheck, Signal, Wifi, Zap, type LucideIcon,
 } from "lucide-react";
 import { Link } from "react-router";
 import { SHOP_PRODUCTS, formatBDT, whatsappOrderLink, type ShopProduct } from "~/lib/products";
@@ -26,6 +26,9 @@ const VISUALS: Record<string, { gradient: string; icon: LucideIcon }> = {
   "utel-qr-esim": { gradient: "from-[#2dd4bf] via-[#0d9488] to-[#065f46]", icon: QrCode },
   "wireless-esim": { gradient: "from-[#818cf8] via-[#6366f1] to-[#3730a3]", icon: Wifi },
   "genmobile-esim": { gradient: "from-[#fda040] via-[#f97316] to-[#c2410c]", icon: Signal },
+  "tmobile-renew": { gradient: "from-[#f43f8e] via-[#e20074] to-[#a50057]", icon: RefreshCw },
+  "att-renew": { gradient: "from-[#38b6e3] via-[#0096d6] to-[#00579b]", icon: RefreshCw },
+  "lycamobile-renew": { gradient: "from-[#f0564a] via-[#d92323] to-[#8f1212]", icon: RefreshCw },
   "mega-btc-eth": { gradient: "from-[#f5b93f] via-[#f7931a] to-[#c2570b]", icon: Bitcoin },
 };
 
