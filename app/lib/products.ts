@@ -11,6 +11,8 @@ export interface ShopProduct {
   /** Price in BDT. */
   price: number;
   tag?: string;
+  /** Renewal products use the short renewal form on the Activation page. */
+  renewal?: boolean;
 }
 
 /** The owner's business WhatsApp (same number as MamunEsim). */
@@ -61,6 +63,27 @@ export const SHOP_PRODUCTS: ShopProduct[] = [
     name: "Gen Mobile E-SIM",
     detail: "USA eSIM · New activation · QR delivery by email",
     price: 3000,
+  },
+  {
+    id: "tmobile-renew",
+    name: "T-Mobile Renew",
+    detail: "Renewal · 1 more month · Same number",
+    price: 5000,
+    renewal: true,
+  },
+  {
+    id: "att-renew",
+    name: "AT&T Renew",
+    detail: "Renewal · 1 more month · Same number",
+    price: 5000,
+    renewal: true,
+  },
+  {
+    id: "lycamobile-renew",
+    name: "Lycamobile Renew",
+    detail: "Renewal · 1 more month · Same number",
+    price: 2600,
+    renewal: true,
   },
   {
     id: "mega-btc-eth",
