@@ -253,8 +253,10 @@ export function Header() {
               </NavLink>
             ))}
           </nav>
-          <LangToggle />
-          <ThemeToggle />
+          <div className="hidden items-center gap-2 sm:gap-3 lg:flex">
+            <LangToggle />
+            <ThemeToggle />
+          </div>
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
@@ -303,6 +305,10 @@ export function Header() {
               </NavLink>
             ))}
           </nav>
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#e3eefc] pt-3 dark:border-[#1d4066] lg:hidden">
+              <LangToggle />
+              <ThemeToggle />
+            </div>
             <div className="mt-3 border-t border-[#e3eefc] pt-3 dark:border-[#1d4066]">
               <AuthActions stacked onNavigate={() => setMenuOpen(false)} />
             </div>
