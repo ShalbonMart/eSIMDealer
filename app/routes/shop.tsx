@@ -150,8 +150,8 @@ export default function ShopPage() {
               Shop
             </h1>
             <p className="mt-3 max-w-md text-[15px] font-medium leading-relaxed text-[#dbeafe]">
-              Original T-Mobile &amp; AT&amp;T eSIM plans, premium IPs and digital
-              services — order in one tap on WhatsApp and get fast delivery.
+              Original T-Mobile, AT&amp;T, Lycamobile and more eSIM plans —
+              order in one tap on WhatsApp and get fast delivery by email.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               <span className="flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-xs font-bold text-white ring-1 ring-white/25">
