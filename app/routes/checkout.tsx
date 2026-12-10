@@ -88,12 +88,14 @@ export default function CheckoutPage() {
         </div>
 
         <div className="mt-4 divide-y divide-[#e3eefb] border-t border-[#e3eefb] dark:divide-[#1d4066] dark:border-[#1d4066]">
-          <Row label="Name" value={order.name} />
-          <Row label="Email (QR delivery)" value={order.email} />
+          <Row label="First name" value={order.firstName} />
+          <Row label="Last name" value={order.lastName} />
+          <Row label="IMEI" value={order.imei} />
+          <Row label="EID" value={order.eid} />
+          <Row label="Area code" value={order.areaCode} />
+          <Row label="ZIP code" value={order.zipCode} />
           <Row label="WhatsApp" value={order.whatsapp} />
-          {order.currentNumber ? <Row label="Current number" value={order.currentNumber} /> : null}
-          {order.device ? <Row label="Device" value={order.device} /> : null}
-          {order.note ? <Row label="Note" value={order.note} /> : null}
+          <Row label="eSIM support" value="Confirmed by customer" />
         </div>
 
         <div className="mt-4 flex items-center justify-between border-t border-[#e3eefb] pt-4 dark:border-[#1d4066]">
@@ -116,7 +118,7 @@ export default function CheckoutPage() {
         </a>
         <p className="mt-3 text-center text-xs font-medium leading-relaxed text-[#7d93af] dark:text-[#7d9cbd]">
           Your order details open in WhatsApp, ready to send. Payment is completed there
-          (bKash / bank / other), and after payment your eSIM QR code is delivered to your email.
+          (bKash / bank / other), and after payment your eSIM is activated on your phone.
         </p>
         <div className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-[#f2f7fe] px-4 py-3 text-xs font-bold text-[#7d93af] dark:bg-[#0a2038] dark:text-[#7d9cbd]">
           <CreditCard className="h-4 w-4" /> Card payment is coming soon.

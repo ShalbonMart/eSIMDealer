@@ -2,7 +2,7 @@ import type { Route } from "./+types/activation";
 import * as React from "react";
 import { Chip } from "@heroui/react";
 import {
-  Mail, MessageCircle, NotebookPen, Phone, ShieldCheck, Smartphone, User, Zap,
+  Barcode, Hash, MapPin, MessageCircle, Phone, ShieldCheck, Smartphone, User, Zap,
 } from "lucide-react";
 import { useNavigate } from "react-router";
 import { SHOP_PRODUCTS, formatBDT } from "~/lib/products";
@@ -14,7 +14,7 @@ export function meta({}: Route.MetaArgs) {
     {
       name: "description",
       content:
-        "Activate your T-Mobile, AT&T, Lycamobile, Utel, Wireless or Gen Mobile eSIM — fill in the activation form, confirm on WhatsApp, and get your QR code by email.",
+        "Activate your T-Mobile, AT&T, Lycamobile, Utel, Wireless or Gen Mobile eSIM — fill in the activation form with your IMEI and EID, then confirm on WhatsApp.",
     },
   ];
 }
@@ -46,41 +46,59 @@ function Field({
   );
 }
 
+const digitsOnly = (v: string) => v.replace(/\D/g, "");
+
 export default function ActivationPage() {
   const navigate = useNavigate();
   const [form, setForm] = React.useState({
     productId: ESIM_PRODUCTS[0]?.id ?? "",
-    name: "",
-    email: "",
+    firstName: "",
+    lastName: "",
+    imei: "",
+    eid: "",
+    areaCode: "",
+    zipCode: "",
     whatsapp: "",
-    currentNumber: "",
-    device: "",
-    note: "",
   });
+  const [agree, setAgree] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.productId) return setError("Please choose an eSIM product.");
-    if (form.name.trim().length < 2) return setError("Please enter your full name.");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      return setError("Please enter a valid email — your eSIM QR code is delivered there.");
+    if (form.firstName.trim().length < 1) return setError("Please enter your first name.");
+    if (form.lastName.trim().length < 1) return setError("Please enter your last name.");
+    if (digitsOnly(form.imei).length !== 15) {
+      return setError("Please enter the correct 15-digit IMEI of your phone (dial *#06# to find it).");
     }
-    if (form.whatsapp.replace(/\D/g, "").length < 7) {
+    if (digitsOnly(form.eid).length !== 32) {
+      return setError("Please enter the correct 32-digit EID of your phone (dial *#06# or check Settings → About).");
+    }
+    if (digitsOnly(form.areaCode).length !== 3) {
+      return setError("Please enter a 3-digit area code for your new number (for example 503).");
+    }
+    if (digitsOnly(form.zipCode).length !== 5) {
+      return setError("Please enter a 5-digit ZIP code.");
+    }
+    if (digitsOnly(form.whatsapp).length < 7) {
       return setError("Please enter your WhatsApp number so we can reach you about the order.");
+    }
+    if (!agree) {
+      return setError("Please confirm that your phone supports eSIM — activation is not possible on a phone without eSIM support.");
     }
     setError(null);
     const order: ActivationOrder = {
       productId: form.productId,
-      name: form.name.trim(),
-      email: form.email.trim(),
+      firstName: form.firstName.trim(),
+      lastName: form.lastName.trim(),
+      imei: digitsOnly(form.imei),
+      eid: digitsOnly(form.eid),
+      areaCode: digitsOnly(form.areaCode),
+      zipCode: digitsOnly(form.zipCode),
       whatsapp: form.whatsapp.trim(),
-      currentNumber: form.currentNumber.trim() || undefined,
-      device: form.device.trim() || undefined,
-      note: form.note.trim() || undefined,
     };
     try {
       sessionStorage.setItem(ACTIVATION_ORDER_KEY, JSON.stringify(order));
@@ -100,8 +118,8 @@ export default function ActivationPage() {
           Activate your eSIM
         </h1>
         <p className="mt-2 max-w-md text-[15px] font-medium leading-relaxed text-[#dbeafe]">
-          Fill in the form with your details — then confirm the order on the checkout page and
-          your eSIM QR code is delivered to your email after payment.
+          Fill in the form with your phone&apos;s IMEI and EID — then confirm the order on the
+          checkout page and your eSIM is activated after payment.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <span className="flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-xs font-bold text-white ring-1 ring-white/25">
@@ -128,30 +146,68 @@ export default function ActivationPage() {
             </select>
           </Field>
 
-          <Field label="Full name" icon={User}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="First name" icon={User}>
+              <input
+                className={inputClass}
+                placeholder="First name"
+                value={form.firstName}
+                onChange={set("firstName")}
+                autoComplete="given-name"
+              />
+            </Field>
+            <Field label="Last name" icon={User}>
+              <input
+                className={inputClass}
+                placeholder="Last name"
+                value={form.lastName}
+                onChange={set("lastName")}
+                autoComplete="family-name"
+              />
+            </Field>
+          </div>
+
+          <Field label="IMEI" icon={Hash} hint="Dial *#06# on your phone to see the IMEI (15 digits).">
             <input
               className={inputClass}
-              placeholder="Your full name"
-              value={form.name}
-              onChange={set("name")}
-              autoComplete="name"
+              inputMode="numeric"
+              placeholder="15-digit IMEI"
+              value={form.imei}
+              onChange={set("imei")}
             />
           </Field>
 
-          <Field
-            label="Email for QR delivery"
-            icon={Mail}
-            hint="Your eSIM QR code is sent to this email. Tip: you can use a free @esimdealer.net address from our homepage."
-          >
+          <Field label="EID" icon={Barcode} hint="The 32-digit EID is shown with the IMEI (*#06#) or in Settings → About.">
             <input
               className={inputClass}
-              type="email"
-              placeholder="you@example.com"
-              value={form.email}
-              onChange={set("email")}
-              autoComplete="email"
+              inputMode="numeric"
+              placeholder="32-digit EID"
+              value={form.eid}
+              onChange={set("eid")}
             />
           </Field>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Area code" icon={Phone} hint="For your new number, e.g. 503.">
+              <input
+                className={inputClass}
+                inputMode="numeric"
+                placeholder="503"
+                value={form.areaCode}
+                onChange={set("areaCode")}
+              />
+            </Field>
+            <Field label="ZIP code" icon={MapPin}>
+              <input
+                className={inputClass}
+                inputMode="numeric"
+                placeholder="5-digit ZIP code"
+                value={form.zipCode}
+                onChange={set("zipCode")}
+                autoComplete="postal-code"
+              />
+            </Field>
+          </div>
 
           <Field label="WhatsApp number" icon={MessageCircle}>
             <input
@@ -164,33 +220,18 @@ export default function ActivationPage() {
             />
           </Field>
 
-          <Field label="Current number (optional)" icon={Phone} hint="Only if you want to keep / transfer your existing number.">
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-[#f2f7fe] px-4 py-3.5 ring-1 ring-[#d7e6f8] transition hover:bg-[#e9f2fd] dark:bg-[#0a2038] dark:ring-[#1d4066] dark:hover:bg-[#0e2a4a]">
             <input
-              className={inputClass}
-              type="tel"
-              placeholder="Your current mobile number"
-              value={form.currentNumber}
-              onChange={set("currentNumber")}
+              type="checkbox"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-[#0b6ae0]"
+              checked={agree}
+              onChange={(e) => setAgree(e.target.checked)}
             />
-          </Field>
-
-          <Field label="Device model (optional)" icon={Smartphone} hint="For example: iPhone 15 Pro, Samsung S24 — helps us check eSIM compatibility.">
-            <input
-              className={inputClass}
-              placeholder="Your phone model"
-              value={form.device}
-              onChange={set("device")}
-            />
-          </Field>
-
-          <Field label="Note (optional)" icon={NotebookPen}>
-            <textarea
-              className={`${inputClass} min-h-24 resize-y`}
-              placeholder="Anything else we should know?"
-              value={form.note}
-              onChange={set("note")}
-            />
-          </Field>
+            <span className="text-sm font-bold leading-snug text-[#33567d] dark:text-[#cfe4fb]">
+              I agree that my phone supports eSIM. I understand activation is not possible on a
+              phone without eSIM support.
+            </span>
+          </label>
 
           {error ? (
             <div className="rounded-xl bg-[#fff1f1] px-4 py-3 text-sm font-semibold text-[#a11b1b] ring-1 ring-[#f3c2c2] dark:bg-[#3a1414] dark:text-[#fca5a5] dark:ring-[#5c2626]">
