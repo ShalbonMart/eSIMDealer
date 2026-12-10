@@ -8,7 +8,7 @@
 import type { Route } from "./+types/help";
 import * as React from "react";
 import {
-  Check, ChevronRight, Copy, LifeBuoy, MessageCircle, Search, Wifi,
+  Check, ChevronRight, Copy, LifeBuoy, MessageCircle, MessagesSquare, Search, Smartphone, Wifi, Wrench,
 } from "lucide-react";
 import { useLang, type Lang } from "~/lib/i18n";
 
@@ -153,6 +153,8 @@ const CONTENT: Record<
     wifiAndroidTitle: string;
     wifiAndroidSteps: string[];
     wifiNote: string;
+    checkTitle: string;
+    checkItems: string[];
     addrTitle: string;
     addrIntro: string;
     addrSearch: string;
@@ -160,6 +162,7 @@ const CONTENT: Record<
     addrCopied: string;
     addrNone: string;
     problemsTitle: string;
+    guides: { title: string; steps: { text: string; badge?: "ON" | "OFF" }[]; footer?: string }[];
     problems: { q: string; a: string }[];
     ctaTitle: string;
     ctaText: string;
@@ -269,6 +272,13 @@ const CONTENT: Record<
     ],
     wifiNote:
       "The emergency address is where emergency services would be sent if you dial 911 over Wi-Fi Calling. If you travel inside the USA, keep it updated to where you are staying.",
+    checkTitle: "Setup complete? Check these 4 things",
+    checkItems: [
+      "The new eSIM line is turned ON",
+      "The eSIM is your default line for calls AND mobile data",
+      "Data Roaming is ON for the eSIM line",
+      "Wi-Fi Calling is ON with an emergency address saved",
+    ],
     addrTitle: "Emergency / Wi-Fi Calling addresses",
     addrIntro:
       "30 ready addresses, organised by area code. Find your number's area code, tap Copy, and paste the address into the Wi-Fi Calling form.",
@@ -277,6 +287,44 @@ const CONTENT: Record<
     addrCopied: "Copied!",
     addrNone: "No address matches your search.",
     problemsTitle: "Something not working?",
+    guides: [
+      {
+        title: "iPhone eSIM Troubleshooting",
+        steps: [
+          { text: "RCS (Settings → Messages → RCS Messaging)", badge: "OFF" },
+          { text: "iMessage (Settings → Messages)", badge: "OFF" },
+          { text: "Wi-Fi Calling (Settings → Phone → Wi-Fi Calling)", badge: "OFF" },
+          { text: "eSIM/SIM line (Settings → Cellular → your eSIM)", badge: "OFF" },
+          { text: "Restart your iPhone" },
+          { text: "Connect to another phone's Hotspot (Wi-Fi)" },
+          { text: "eSIM/SIM line", badge: "ON" },
+          { text: "Wi-Fi Calling", badge: "ON" },
+          { text: "RCS", badge: "ON" },
+          { text: "iMessage", badge: "ON" },
+        ],
+        footer: "✅ Wait a few minutes, then test iMessage, RCS, calling & texting.",
+      },
+      {
+        title: "Pixel RCS Problem Fix",
+        steps: [
+          { text: "Uninstall the Google Messages app from the Play Store, then update/install it again." },
+          { text: "Download & install SuperVPN." },
+          { text: "Connect the VPN and open the Google Messages app." },
+          { text: "Go to RCS Chats and turn RCS on." },
+          { text: "Wait a little — RCS should become active. ✅" },
+        ],
+        footer: "⚠️ Once RCS is on, turn the VPN off and try using Messages again.",
+      },
+      {
+        title: "RCS still not turning on? Try this",
+        steps: [
+          { text: "Turn the VPN on first." },
+          { text: "Clear the Messages app data (Settings → Apps → Messages → Storage → Clear Data)." },
+          { text: "Turn off your phone's Location." },
+          { text: "Open the Messages app and try turning on RCS Chats." },
+        ],
+      },
+    ],
     problems: [
       {
         q: "No signal after adding the eSIM",
@@ -402,6 +450,13 @@ const CONTENT: Record<
     ],
     wifiNote:
       "ইমার্জেন্সি অ্যাড্রেস হলো সেই ঠিকানা যেখানে Wi-Fi Calling দিয়ে 911 ডায়াল করলে ইমার্জেন্সি সার্ভিস পাঠানো হবে। USA-র ভিতরে ভ্রমণ করলে যেখানে থাকছেন সেই ঠিকানা আপডেট করে রাখুন।",
+    checkTitle: "সেটআপ শেষ? এই ৪টি জিনিস মিলিয়ে নিন",
+    checkItems: [
+      "নতুন eSIM লাইনটি চালু (ON) আছে",
+      "কল ও মোবাইল ডেটা — দুটোর জন্যই eSIM ডিফল্ট লাইন করা আছে",
+      "eSIM লাইনের জন্য Data Roaming চালু (ON) আছে",
+      "ইমার্জেন্সি অ্যাড্রেস সেভ করে Wi-Fi Calling চালু (ON) আছে",
+    ],
     addrTitle: "ইমার্জেন্সি / Wi-Fi Calling অ্যাড্রেস",
     addrIntro:
       "এরিয়া কোড অনুযায়ী সাজানো ৩০টি তৈরি অ্যাড্রেস। আপনার নম্বরের এরিয়া কোড খুঁজুন, Copy চাপুন, তারপর Wi-Fi Calling ফর্মে অ্যাড্রেসটি পেস্ট করুন।",
@@ -410,6 +465,44 @@ const CONTENT: Record<
     addrCopied: "কপি হয়েছে!",
     addrNone: "আপনার খোঁজার সাথে মিলে এমন অ্যাড্রেস নেই।",
     problemsTitle: "কিছু কাজ করছে না?",
+    guides: [
+      {
+        title: "iPhone eSIM Troubleshooting",
+        steps: [
+          { text: "RCS (Settings → Messages → RCS Messaging)", badge: "OFF" },
+          { text: "iMessage (Settings → Messages)", badge: "OFF" },
+          { text: "Wi-Fi Calling (Settings → Phone → Wi-Fi Calling)", badge: "OFF" },
+          { text: "eSIM/SIM Line (Settings → Cellular → আপনার eSIM)", badge: "OFF" },
+          { text: "iPhone Restart করুন" },
+          { text: "অন্য ফোনের Hotspot-এ Connect করুন" },
+          { text: "eSIM/SIM Line", badge: "ON" },
+          { text: "Wi-Fi Calling", badge: "ON" },
+          { text: "RCS", badge: "ON" },
+          { text: "iMessage", badge: "ON" },
+        ],
+        footer: "✅ কয়েক মিনিট অপেক্ষা করে iMessage, RCS, Calling & Texting পরীক্ষা করুন।",
+      },
+      {
+        title: "Pixel RCS Problem Fix",
+        steps: [
+          { text: "Play Store থেকে Google Messages অ্যাপটি Uninstall করে আবার Update/Install করুন।" },
+          { text: "এরপর SuperVPN Download & Install করুন।" },
+          { text: "VPN Connect করে Google Messages অ্যাপটি Open করুন।" },
+          { text: "RCS Chats এ গিয়ে RCS চালু করুন।" },
+          { text: "কিছুক্ষণ অপেক্ষা করুন — RCS Active হয়ে যাওয়ার কথা। ✅" },
+        ],
+        footer: "⚠️ RCS চালু হয়ে গেলে VPN বন্ধ করে আবার Messages ব্যবহার করে দেখুন।",
+      },
+      {
+        title: "RCS তবু চালু হচ্ছে না? এটা চেষ্টা করুন",
+        steps: [
+          { text: "প্রথমে VPN অন করুন।" },
+          { text: "Messages অ্যাপের App Data / Clear Data করে দিন (Settings → Apps → Messages → Storage → Clear Data)।" },
+          { text: "ফোনের Location বন্ধ করুন।" },
+          { text: "Messages অ্যাপ খুলুন এবং RCS Chat চালু করার চেষ্টা করুন।" },
+        ],
+      },
+    ],
     problems: [
       {
         q: "eSIM যোগ করার পর সিগন্যাল নেই",
@@ -549,14 +642,31 @@ export default function HelpPage() {
       </p>
       <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
         {[
-          { title: c.wifiIphoneTitle, steps: c.wifiIphoneSteps },
-          { title: c.wifiAndroidTitle, steps: c.wifiAndroidSteps },
+          {
+            title: c.wifiIphoneTitle,
+            steps: c.wifiIphoneSteps,
+            mockTitle: "Wi-Fi Calling",
+            rows: [
+              { label: "Wi-Fi Calling on This iPhone", highlight: true, toggle: true },
+              { label: "Emergency Address" },
+            ] as MockRow[],
+          },
+          {
+            title: c.wifiAndroidTitle,
+            steps: c.wifiAndroidSteps,
+            mockTitle: "Wi-Fi calling",
+            rows: [
+              { label: "Wi-Fi calling", highlight: true, toggle: true },
+              { label: "Emergency address" },
+            ] as MockRow[],
+          },
         ].map((card) => (
           <div
             key={card.title}
             className="rounded-[1.75rem] bg-white/95 p-6 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066]"
           >
-            <p className="text-lg font-extrabold text-[#0a2a52] dark:text-white">{card.title}</p>
+            <PhoneMock title={card.mockTitle} rows={card.rows} />
+            <p className="mt-4 text-lg font-extrabold text-[#0a2a52] dark:text-white">{card.title}</p>
             <ol className="mt-3 space-y-2.5">
               {card.steps.map((s, i) => (
                 <li key={s} className="flex items-start gap-2.5 text-sm font-medium text-[#33567d] dark:text-[#cfe4fb]">
@@ -573,6 +683,19 @@ export default function HelpPage() {
       <p className="mt-4 rounded-2xl bg-[#fff7e8] px-5 py-4 text-sm font-semibold leading-relaxed text-[#8a5a12] ring-1 ring-[#f3dfae] dark:bg-[#33270e] dark:text-[#f3d9a4] dark:ring-[#5c4718]">
         {c.wifiNote}
       </p>
+      <div className="mt-5 rounded-[1.75rem] bg-[#eafaf0] p-6 ring-1 ring-[#bfe9cd] dark:bg-[#0e3524] dark:ring-[#1d5c3a]">
+        <p className="text-lg font-extrabold text-[#0a2a52] dark:text-white">{c.checkTitle}</p>
+        <ul className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {c.checkItems.map((item) => (
+            <li key={item} className="flex items-start gap-2.5 text-sm font-semibold text-[#33567d] dark:text-[#cfe4fb]">
+              <span className="mt-0.5 grid h-5.5 w-5.5 shrink-0 place-items-center rounded-full bg-[#16a34a] text-white shadow-md shadow-green-500/30">
+                <Check className="h-3.5 w-3.5" />
+              </span>
+              {item}
+            </li>
+          ))}
+        </ul>
+      </div>
 
       {/* ── Addresses ────────────────────────────────────────────── */}
       <SectionTitle id="addresses">{c.addrTitle}</SectionTitle>
@@ -628,6 +751,50 @@ export default function HelpPage() {
 
       {/* ── Troubleshooting ──────────────────────────────────────── */}
       <SectionTitle id="problems">{c.problemsTitle}</SectionTitle>
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
+        {c.guides.map((guide, gi) => {
+          const GuideIcon = gi === 0 ? Smartphone : gi === 1 ? MessagesSquare : Wrench;
+          return (
+            <div
+              key={guide.title}
+              className="rounded-[1.75rem] bg-white/95 p-6 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066]"
+            >
+              <p className="flex items-center gap-2.5 text-lg font-extrabold text-[#0a2a52] dark:text-white">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] text-white shadow-md shadow-blue-500/30">
+                  <GuideIcon className="h-4.5 w-4.5" />
+                </span>
+                {guide.title}
+              </p>
+              <ol className="mt-4 space-y-2.5">
+                {guide.steps.map((step, i) => (
+                  <li key={i} className="flex items-start gap-2.5 text-sm font-medium text-[#33567d] dark:text-[#cfe4fb]">
+                    <span className="mt-0.5 grid h-5.5 w-5.5 shrink-0 place-items-center rounded-full bg-[#e8f2fe] text-[11px] font-extrabold text-[#0b6ae0] ring-1 ring-[#c9def5] dark:bg-[#123258] dark:text-[#5ea9fb] dark:ring-[#1d4066]">
+                      {i + 1}
+                    </span>
+                    <span className="min-w-0 flex-1">{step.text}</span>
+                    {step.badge && (
+                      <span
+                        className={
+                          step.badge === "ON"
+                            ? "shrink-0 rounded-full bg-[#eafaf0] px-2.5 py-0.5 text-[11px] font-extrabold text-[#16a34a] ring-1 ring-[#bfe9cd] dark:bg-[#0e3524] dark:ring-[#1d5c3a]"
+                            : "shrink-0 rounded-full bg-[#fff1f1] px-2.5 py-0.5 text-[11px] font-extrabold text-[#b91c1c] ring-1 ring-[#f6d5d5] dark:bg-[#3a1620] dark:text-[#fca5a5] dark:ring-[#5c2a2a]"
+                        }
+                      >
+                        {step.badge}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+              {guide.footer && (
+                <p className="mt-4 rounded-xl bg-[#f2f7fe] px-4 py-3 text-[13px] font-bold leading-relaxed text-[#33567d] dark:bg-[#0a2038] dark:text-[#cfe4fb]">
+                  {guide.footer}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
       <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         {c.problems.map((p) => (
           <div
