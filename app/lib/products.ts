@@ -97,6 +97,13 @@ export function formatBDT(price: number): string {
   return `৳${price.toLocaleString("en-US")}`;
 }
 
+/** Approximate BDT per 1 USD, for the dual BDT/USD price display. */
+export const USD_RATE = 120;
+
+export function formatUSD(priceBDT: number): string {
+  return `≈ $${(priceBDT / USD_RATE).toFixed(2)}`;
+}
+
 export function whatsappOrderLink(product: ShopProduct): string {
   const text = `Hello! I want to buy: ${product.name} (${formatBDT(product.price)}) — from eSIMDealer.net`;
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
