@@ -9,6 +9,7 @@ import {
 import type { Route } from "./+types/root";
 import "./app.css";
 import { AuthProvider } from "~/components/auth";
+import { LanguageProvider } from "~/lib/i18n";
 import { Footer, Header } from "~/components/site";
 
 export const links: Route.LinksFunction = () => [
@@ -77,15 +78,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <div className="flex min-h-screen flex-col text-foreground">
-        <Header />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
-          <Outlet />
-        </main>
-        <Footer />
-      </div>
-    </AuthProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        <div className="flex min-h-screen flex-col text-foreground">
+          <Header />
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
+            <Outlet />
+          </main>
+          <Footer />
+        </div>
+      </AuthProvider>
+    </LanguageProvider>
   );
 }
 
