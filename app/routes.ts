@@ -4,6 +4,8 @@ import { index, route } from "@react-router/dev/routes";
 export default [
   index("routes/home.tsx"),
   route("shop", "routes/shop.tsx"),
+  route("activation", "routes/activation.tsx"),
+  route("checkout", "routes/checkout.tsx"),
   route("i/:token", "routes/inbox.tsx"),
   route("blog", "routes/blog.tsx"),
   route("faq", "routes/faq.tsx"),
