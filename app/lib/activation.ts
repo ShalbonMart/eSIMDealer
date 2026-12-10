@@ -2,7 +2,7 @@
  * eSIM activation + renewal orders (v29–v31) — the Activation page
  * collects everything needed to activate a new eSIM (name, IMEI,
  * EID, area + ZIP, WhatsApp) or to renew an existing one (number,
- * optional PIN, optional email). The Checkout page then confirms the
+ * email, optional PIN). The Checkout page then confirms the
  * order on WhatsApp (the owner's order inbox, same number as the
  * Shop). The order travels between the two pages via sessionStorage;
  * nothing is stored server-side.
