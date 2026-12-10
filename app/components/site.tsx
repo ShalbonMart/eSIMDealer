@@ -1,9 +1,10 @@
 import {
-  HelpCircle, Home, LayoutGrid, Lock, LogIn, LogOut, Mail, Menu, Moon, ShoppingBag, Sun, UserPlus, X, Zap,
+  HelpCircle, Home, LayoutGrid, LifeBuoy, Lock, LogIn, LogOut, Mail, Menu, Moon, ShoppingBag, Sun, UserPlus, X, Zap,
 } from "lucide-react";
 import * as React from "react";
 import { Link, NavLink, useNavigate } from "react-router";
 import { useAuth } from "~/components/auth";
+import { useLang } from "~/lib/i18n";
 import { cn } from "~/lib/utils";
 
 /** Brand logo — blue envelope tile + "eSIMDealer.net" (blue + green). */
@@ -89,13 +90,53 @@ export function ThemeToggle() {
   );
 }
 
+/** English / Bangla language toggle (v33). */
+export function LangToggle() {
+  const { lang, setLang } = useLang();
+  return (
+    <div
+      className="flex items-center gap-1 rounded-full bg-white/90 p-1.5 shadow-md shadow-blue-900/5 ring-1 ring-[#d5e5f6] dark:bg-[#0c2542] dark:ring-[#1d4066]"
+      role="group"
+      aria-label="Language"
+    >
+      <button
+        type="button"
+        onClick={() => setLang("en")}
+        aria-label="English"
+        className={cn(
+          "grid h-8 min-w-9 place-items-center rounded-full px-2 text-xs font-extrabold transition",
+          lang === "en"
+            ? "bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] text-white shadow-md shadow-blue-500/30"
+            : "text-[#33567d] hover:text-[#0b6ae0] dark:text-[#cfe4fb]",
+        )}
+      >
+        EN
+      </button>
+      <button
+        type="button"
+        onClick={() => setLang("bn")}
+        aria-label="বাংলা"
+        className={cn(
+          "grid h-8 min-w-9 place-items-center rounded-full px-2 text-xs font-extrabold transition",
+          lang === "bn"
+            ? "bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] text-white shadow-md shadow-blue-500/30"
+            : "text-[#33567d] hover:text-[#0b6ae0] dark:text-[#cfe4fb]",
+        )}
+      >
+        বাংলা
+      </button>
+    </div>
+  );
+}
+
 const NAV = [
-  { to: "/", label: "Home", icon: Home, end: true },
-  { to: "/shop", label: "Shop", icon: ShoppingBag, end: false },
-  { to: "/activation", label: "Activation", icon: Zap, end: false },
-  { to: "/blog", label: "Blog", icon: LayoutGrid, end: false },
-  { to: "/faq", label: "FAQ", icon: HelpCircle, end: false },
-  { to: "/contact", label: "Contact", icon: Mail, end: false },
+  { to: "/", labelKey: "nav.home", icon: Home, end: true },
+  { to: "/shop", labelKey: "nav.shop", icon: ShoppingBag, end: false },
+  { to: "/activation", labelKey: "nav.activation", icon: Zap, end: false },
+  { to: "/help", labelKey: "nav.help", icon: LifeBuoy, end: false },
+  { to: "/blog", labelKey: "nav.blog", icon: LayoutGrid, end: false },
+  { to: "/faq", labelKey: "nav.faq", icon: HelpCircle, end: false },
+  { to: "/contact", labelKey: "nav.contact", icon: Mail, end: false },
 ] as const;
 
 /**
@@ -107,6 +148,7 @@ const NAV = [
  */
 function AuthActions({ onNavigate, stacked = false }: { onNavigate?: () => void; stacked?: boolean }) {
   const { user, loading, logout } = useAuth();
+  const { t } = useLang();
   const navigate = useNavigate();
 
   if (loading) {
@@ -121,14 +163,14 @@ function AuthActions({ onNavigate, stacked = false }: { onNavigate?: () => void;
           onClick={onNavigate}
           className="flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-bold text-[#0a2a52] ring-1 ring-[#c9def5] transition hover:bg-[#eef5fd] dark:text-[#cfe4fb] dark:ring-[#1d4066] dark:hover:bg-[#123258]"
         >
-          <LogIn className="h-4 w-4" /> Log in
+          <LogIn className="h-4 w-4" /> {t("auth.login")}
         </Link>
         <Link
           to="/signup"
           onClick={onNavigate}
           className="flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-blue-500/30 transition hover:brightness-105"
         >
-          <UserPlus className="h-4 w-4" /> Sign Up
+          <UserPlus className="h-4 w-4" /> {t("auth.signup")}
         </Link>
       </div>
     );
@@ -152,7 +194,7 @@ function AuthActions({ onNavigate, stacked = false }: { onNavigate?: () => void;
         onClick={onNavigate}
         className="flex min-h-11 items-center justify-center rounded-full px-3.5 py-2.5 text-sm font-bold text-[#0a2a52] ring-1 ring-[#c9def5] transition hover:bg-[#eef5fd] dark:text-[#cfe4fb] dark:ring-[#1d4066] dark:hover:bg-[#123258]"
       >
-        My Addresses
+        {t("auth.myAddresses")}
       </Link>
       <button
         type="button"
@@ -162,7 +204,7 @@ function AuthActions({ onNavigate, stacked = false }: { onNavigate?: () => void;
         }}
         className="flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3.5 py-2.5 text-sm font-bold text-[#b91c1c] ring-1 ring-[#f6d5d5] transition hover:bg-[#fff1f1] dark:text-[#fca5a5] dark:ring-[#5c2a2a] dark:hover:bg-[#3a1620]"
       >
-        <LogOut className="h-4 w-4" /> Log out
+        <LogOut className="h-4 w-4" /> {t("auth.logout")}
       </button>
     </div>
   );
@@ -170,6 +212,7 @@ function AuthActions({ onNavigate, stacked = false }: { onNavigate?: () => void;
 
 export function Header() {
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const { t } = useLang();
 
   /* Close the menu on Escape — it is an overlay now, so it must be
      dismissible without hunting for the toggle button. */
@@ -191,7 +234,7 @@ export function Header() {
             className="hidden items-center gap-1 rounded-full bg-white/90 p-1.5 shadow-md shadow-blue-900/5 ring-1 ring-[#d5e5f6] dark:bg-[#0c2542] dark:ring-[#1d4066] lg:flex"
             aria-label="Main"
           >
-            {NAV.map(({ to, label, icon: Icon, end }) => (
+            {NAV.map(({ to, labelKey, icon: Icon, end }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -206,10 +249,11 @@ export function Header() {
                 }
               >
                 <Icon className="h-4.5 w-4.5" />
-                {label}
+                {t(labelKey)}
               </NavLink>
             ))}
           </nav>
+          <LangToggle />
           <ThemeToggle />
           <button
             type="button"
@@ -240,7 +284,7 @@ export function Header() {
           />
           <div className="absolute inset-x-4 top-full z-50 mt-1 rounded-3xl bg-white p-3 shadow-xl shadow-blue-900/10 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066] sm:inset-x-auto sm:right-6 sm:w-[26rem]">
           <nav className="grid gap-1" aria-label="Menu">
-            {NAV.map(({ to, label, icon: Icon, end }) => (
+            {NAV.map(({ to, labelKey, icon: Icon, end }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -255,7 +299,7 @@ export function Header() {
                   )
                 }
               >
-                <Icon className="h-5 w-5" /> {label}
+                <Icon className="h-5 w-5" /> {t(labelKey)}
               </NavLink>
             ))}
           </nav>
@@ -270,6 +314,7 @@ export function Header() {
 }
 
 export function Footer() {
+  const { t } = useLang();
   return (
     <footer className="mx-auto w-full max-w-6xl px-4 pb-8 pt-2 text-center sm:px-6">
       <p className="text-sm font-semibold text-[#33567d] dark:text-[#9db8d4]">
@@ -278,21 +323,21 @@ export function Footer() {
           <span className="text-[#16a34a]">Dealer</span>
           <span className="text-[#0b6ae0] dark:text-[#5ea9fb]">.net</span>
         </span>{" "}
-        — Fast • Secure • Reliable
+        — {t("footer.tag")}
       </p>
       <p className="mt-1 text-xs text-[#5b7292] dark:text-[#7d9cbd]">
-        Free temporary email for sign-ups and verification codes. Mail stays until you delete it. ©{" "}
+        {t("footer.note")} ©{" "}
         {new Date().getFullYear()} eSIMDealer.net
       </p>
       <nav className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs font-semibold text-[#33567d] dark:text-[#9db8d4]">
         <Link to="/terms" className="hover:text-[#0b6ae0] hover:underline">
-          Terms of Service
+          {t("footer.terms")}
         </Link>
         <Link to="/privacy" className="hover:text-[#0b6ae0] hover:underline">
-          Privacy Policy
+          {t("footer.privacy")}
         </Link>
         <Link to="/refund-policy" className="hover:text-[#0b6ae0] hover:underline">
-          Refund Policy
+          {t("footer.refund")}
         </Link>
       </nav>
     </footer>
