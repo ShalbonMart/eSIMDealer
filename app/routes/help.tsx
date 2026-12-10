@@ -8,7 +8,8 @@
 import type { Route } from "./+types/help";
 import * as React from "react";
 import {
-  Check, ChevronRight, Copy, LifeBuoy, MessageCircle, MessagesSquare, Search, Smartphone, Wifi, Wrench,
+  BatteryFull, Bluetooth, Check, ChevronRight, Copy, LayoutGrid, LifeBuoy, MessageCircle,
+  MessagesSquare, Phone, Plane, Plus, Search, Signal, Smartphone, Wifi, Wrench, type LucideIcon,
 } from "lucide-react";
 import { useLang, type Lang } from "~/lib/i18n";
 import { WIFI_ADDRESSES, WIFI_STATES, type WifiAddress } from "~/lib/wifi-addresses";
@@ -24,63 +25,177 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-/* ── Phone-screen illustration ────────────────────────────────────── */
+/* ── Phone-screen illustration (real iOS / Android settings look) ── */
 interface MockRow {
   label: string;
+  sub?: string;
+  value?: string;
+  icon?: LucideIcon;
+  color?: string;
   highlight?: boolean;
   toggle?: boolean;
+  check?: boolean;
+  blueText?: boolean;
 }
 
-function PhoneMock({ title, rows, qr = false }: { title: string; rows: MockRow[]; qr?: boolean }) {
+function QrPattern() {
   return (
-    <div className="mx-auto w-44 shrink-0 rounded-[1.9rem] bg-[#0a2a52] p-1.5 shadow-xl shadow-blue-900/25">
-      <div className="overflow-hidden rounded-[1.6rem] bg-[#f4f8fd]">
-        {/* status bar */}
-        <div className="relative flex items-center justify-between px-4 pb-1 pt-2 text-[9px] font-bold text-[#0a2a52]">
-          <span>9:41</span>
-          <span className="absolute left-1/2 top-1.5 h-3.5 w-14 -translate-x-1/2 rounded-full bg-[#0a2a52]" />
-          <span className="flex items-end gap-[2px]" aria-hidden="true">
-            <span className="h-1 w-[3px] rounded bg-[#0a2a52]" />
-            <span className="h-1.5 w-[3px] rounded bg-[#0a2a52]" />
-            <span className="h-2 w-[3px] rounded bg-[#0a2a52]" />
-            <span className="ml-1 h-2 w-4 rounded-[3px] border border-[#0a2a52]" />
-          </span>
-        </div>
-        <p className="px-4 pb-2 pt-1 text-[13px] font-extrabold text-[#0a2a52]">{title}</p>
-        {qr && (
-          <div className="mx-4 mb-2 grid place-items-center rounded-2xl bg-[#0a2a52] py-4">
-            <span className="grid h-16 w-16 place-items-center rounded-lg border-2 border-dashed border-white/70">
-              <span className="grid grid-cols-3 gap-[3px]" aria-hidden="true">
-                {Array.from({ length: 9 }).map((_, i) => (
-                  <span
-                    key={i}
-                    className={`h-2.5 w-2.5 rounded-[2px] ${[0, 2, 4, 6, 8].includes(i) ? "bg-white" : "bg-white/30"}`}
-                  />
-                ))}
+    <span className="grid grid-cols-5 gap-[3px] rounded-md bg-white p-2" aria-hidden="true">
+      {Array.from({ length: 25 }).map((_, i) => (
+        <span
+          key={i}
+          className={`h-2 w-2 rounded-[1px] ${
+            [0, 1, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 21, 23, 24].includes(i)
+              ? "bg-[#111827]"
+              : "bg-[#d1d5db]"
+          }`}
+        />
+      ))}
+    </span>
+  );
+}
+
+function PhoneMock({
+  platform,
+  title,
+  rows,
+  qr = false,
+  qrLabel,
+}: {
+  platform: "ios" | "android";
+  title: string;
+  rows: MockRow[];
+  qr?: boolean;
+  qrLabel?: string;
+}) {
+  const ios = platform === "ios";
+  return (
+    <div className="relative mx-auto w-56 shrink-0">
+      {/* side buttons */}
+      <span className="absolute -left-[2px] top-20 h-10 w-[3px] rounded bg-[#1f2937]" aria-hidden="true" />
+      <span className="absolute -right-[2px] top-24 h-14 w-[3px] rounded bg-[#1f2937]" aria-hidden="true" />
+      <div className="rounded-[2.3rem] bg-[#111827] p-[7px] shadow-2xl shadow-blue-900/30 ring-1 ring-black/40">
+        <div className={`overflow-hidden rounded-[1.95rem] ${ios ? "bg-[#f2f2f7]" : "bg-[#fbfcff]"}`}>
+          {/* status bar */}
+          <div className={`relative flex items-center justify-between px-5 pb-1 pt-2.5 text-[10px] font-bold ${qr ? "bg-black text-white" : "text-[#111827]"}`}>
+            <span>9:41</span>
+            {ios ? (
+              <span className="absolute left-1/2 top-2 h-[18px] w-[76px] -translate-x-1/2 rounded-full bg-black" aria-hidden="true" />
+            ) : (
+              <span className="absolute left-1/2 top-2.5 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-black ring-2 ring-[#374151]" aria-hidden="true" />
+            )}
+            <span className="flex items-center gap-1" aria-hidden="true">
+              <Signal className="h-3 w-3" />
+              <Wifi className="h-3 w-3" />
+              <span className={`ml-0.5 flex h-[10px] w-[22px] items-center rounded-[3px] border px-[1.5px] ${qr ? "border-white/70" : "border-[#111827]/60"}`}>
+                <span className={`h-[5px] w-[13px] rounded-[1px] ${qr ? "bg-white" : "bg-[#111827]"}`} />
               </span>
             </span>
           </div>
-        )}
-        <div className="space-y-1.5 px-3 pb-4">
-          {rows.map((row) => (
-            <div
-              key={row.label}
-              className={
-                row.highlight
-                  ? "flex items-center justify-between gap-2 rounded-xl bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] px-3 py-2.5 text-[11px] font-extrabold text-white shadow-md shadow-blue-500/40 ring-2 ring-[#ffd34d]"
-                  : "flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2.5 text-[11px] font-bold text-[#33567d] ring-1 ring-[#dbe7f5]"
-              }
-            >
-              <span className="truncate">{row.label}</span>
-              {row.toggle ? (
-                <span className={`flex h-4.5 w-8 shrink-0 items-center rounded-full px-0.5 ${row.highlight ? "justify-end bg-white/35" : "justify-end bg-[#16a34a]"}`}>
-                  <span className="h-3.5 w-3.5 rounded-full bg-white shadow" />
-                </span>
-              ) : (
-                <ChevronRight className={`h-3.5 w-3.5 shrink-0 ${row.highlight ? "text-white" : "text-[#9db8d4]"}`} />
+
+          {qr ? (
+            /* camera QR scanner */
+            <div className="bg-black px-5 pb-6 pt-3">
+              <p className="text-center text-[13px] font-semibold text-white">{title}</p>
+              <div className="relative mx-auto mt-5 w-fit">
+                <span className="absolute -left-3 -top-3 h-7 w-7 rounded-tl-xl border-l-[3px] border-t-[3px] border-[#ffd60a]" aria-hidden="true" />
+                <span className="absolute -right-3 -top-3 h-7 w-7 rounded-tr-xl border-r-[3px] border-t-[3px] border-[#ffd60a]" aria-hidden="true" />
+                <span className="absolute -bottom-3 -left-3 h-7 w-7 rounded-bl-xl border-b-[3px] border-l-[3px] border-[#ffd60a]" aria-hidden="true" />
+                <span className="absolute -bottom-3 -right-3 h-7 w-7 rounded-br-xl border-b-[3px] border-r-[3px] border-[#ffd60a]" aria-hidden="true" />
+                <QrPattern />
+              </div>
+              {qrLabel && (
+                <p className="mx-auto mt-6 w-fit rounded-full bg-[#0a84ff] px-4 py-2 text-center text-[12px] font-bold text-white shadow-lg ring-2 ring-[#ffd60a]">
+                  {qrLabel}
+                </p>
               )}
             </div>
-          ))}
+          ) : ios ? (
+            /* iOS Settings */
+            <div className="px-3.5 pb-5">
+              <p className="px-1 pb-2.5 pt-1.5 text-[22px] font-extrabold tracking-tight text-black">{title}</p>
+              <div className="overflow-hidden rounded-[14px] bg-white">
+                {rows.map((row, i) => {
+                  const Icon = row.icon;
+                  return (
+                    <div
+                      key={row.label}
+                      className={`relative flex min-h-[46px] items-center gap-2.5 px-3 py-2 ${
+                        row.highlight ? "z-10 bg-[#e8f2fe] ring-2 ring-inset ring-[#0a84ff]" : ""
+                      }`}
+                    >
+                      {Icon && (
+                        <span
+                          className="grid h-[29px] w-[29px] shrink-0 place-items-center rounded-[7px] text-white"
+                          style={{ backgroundColor: row.color ?? "#8e8e93" }}
+                        >
+                          <Icon className="h-[17px] w-[17px]" />
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className={`block text-[13.5px] leading-tight ${row.blueText ? "font-medium text-[#0a84ff]" : "font-medium text-black"}`}>
+                          {row.label}
+                        </span>
+                        {row.sub && <span className="block text-[11px] leading-tight text-[#8e8e93]">{row.sub}</span>}
+                      </span>
+                      {row.value && <span className="shrink-0 text-[13px] text-[#8e8e93]">{row.value}</span>}
+                      {row.check && <Check className="h-4.5 w-4.5 shrink-0 text-[#0a84ff]" strokeWidth={3} />}
+                      {row.toggle ? (
+                        <span className="flex h-[30px] w-[51px] shrink-0 items-center justify-end rounded-full bg-[#34c759] px-[2px]" aria-hidden="true">
+                          <span className="h-[26px] w-[26px] rounded-full bg-white shadow" />
+                        </span>
+                      ) : (
+                        !row.check && <ChevronRight className="h-4 w-4 shrink-0 text-[#c7c7cc]" />
+                      )}
+                      {i < rows.length - 1 && (
+                        <span className={`absolute bottom-0 right-0 h-px bg-[#e5e5ea] ${Icon ? "left-[54px]" : "left-3"}`} aria-hidden="true" />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            /* Android (Pixel) Settings */
+            <div className="px-3.5 pb-5">
+              <p className="px-1 pb-2 pt-1.5 text-[20px] font-medium tracking-tight text-[#1f1f1f]">{title}</p>
+              <div className="mb-2 flex items-center gap-2.5 rounded-full bg-[#e9eef6] px-4 py-2.5 text-[12.5px] font-medium text-[#444746]">
+                <Search className="h-4 w-4" /> Search settings
+              </div>
+              <div>
+                {rows.map((row) => {
+                  const Icon = row.icon;
+                  return (
+                    <div
+                      key={row.label}
+                      className={`flex min-h-[52px] items-center gap-3.5 rounded-2xl px-2.5 py-2 ${
+                        row.highlight ? "bg-[#d3e3fd] ring-2 ring-inset ring-[#0b57d0]" : ""
+                      }`}
+                    >
+                      {Icon && (
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#e9eef6] text-[#444746]">
+                          <Icon className="h-[19px] w-[19px]" />
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[13.5px] font-medium leading-tight text-[#1f1f1f]">{row.label}</span>
+                        {row.sub && <span className="block text-[11.5px] leading-tight text-[#5f6368]">{row.sub}</span>}
+                      </span>
+                      {row.value && <span className="shrink-0 text-[12px] text-[#5f6368]">{row.value}</span>}
+                      {row.check && <Check className="h-4.5 w-4.5 shrink-0 text-[#0b57d0]" strokeWidth={3} />}
+                      {row.toggle && (
+                        <span className="flex h-[30px] w-[52px] shrink-0 items-center justify-end rounded-full bg-[#0b57d0] px-[3px]" aria-hidden="true">
+                          <span className="grid h-6 w-6 place-items-center rounded-full bg-white">
+                            <Check className="h-3.5 w-3.5 text-[#0b57d0]" strokeWidth={3.5} />
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -94,6 +209,7 @@ interface Step {
   mockTitle: string;
   rows: MockRow[];
   qr?: boolean;
+  qrLabel?: string;
 }
 
 const CONTENT: Record<
@@ -155,32 +271,36 @@ const CONTENT: Record<
         text: "Open Settings and tap Cellular (called Mobile Data on some models).",
         mockTitle: "Settings",
         rows: [
-          { label: "Airplane Mode" },
-          { label: "Wi-Fi" },
-          { label: "Bluetooth" },
-          { label: "Cellular", highlight: true },
+          { label: "Airplane Mode", icon: Plane, color: "#ff9500" },
+          { label: "Wi-Fi", icon: Wifi, color: "#0a84ff", value: "Home" },
+          { label: "Bluetooth", icon: Bluetooth, color: "#0a84ff", value: "On" },
+          { label: "Cellular", icon: Signal, color: "#34c759", highlight: true },
         ],
       },
       {
         title: "Tap “Add eSIM”",
         text: "Scroll down and tap Add eSIM (Add Cellular Plan on older iOS).",
         mockTitle: "Cellular",
-        rows: [{ label: "Primary" }, { label: "Add eSIM", highlight: true }],
+        rows: [
+          { label: "Primary", sub: "On", check: true },
+          { label: "Add eSIM", blueText: true, highlight: true },
+        ],
       },
       {
         title: "Scan the QR code",
         text: "Choose Use QR Code and point the camera at the QR code we sent you. Stay connected to Wi-Fi.",
         mockTitle: "Add eSIM",
         qr: true,
-        rows: [{ label: "Use QR Code", highlight: true }],
+        qrLabel: "Use QR Code",
+        rows: [],
       },
       {
         title: "Label & set default",
         text: "Name the new line (for example T-Mobile), choose it as your default line for calls and mobile data, then tap Continue / Done.",
         mockTitle: "Default Line",
         rows: [
-          { label: "T-Mobile", highlight: true },
-          { label: "Mobile Data: T-Mobile" },
+          { label: "T-Mobile", sub: "+1 (503) 555-0100", check: true, highlight: true },
+          { label: "Mobile Data", value: "T-Mobile" },
         ],
       },
     ],
@@ -190,32 +310,36 @@ const CONTENT: Record<
         text: "Open Settings and tap Network & Internet (on Samsung: Connections).",
         mockTitle: "Settings",
         rows: [
-          { label: "Network & Internet", highlight: true },
-          { label: "Connected devices" },
-          { label: "Apps" },
-          { label: "Battery" },
+          { label: "Network & Internet", sub: "Wi-Fi, mobile, data usage", icon: Wifi, highlight: true },
+          { label: "Connected devices", sub: "Bluetooth, pairing", icon: Bluetooth },
+          { label: "Apps", sub: "Recent apps, default apps", icon: LayoutGrid },
+          { label: "Battery", sub: "82%", icon: BatteryFull },
         ],
       },
       {
         title: "SIMs → Add eSIM",
         text: "Tap SIMs (SIM manager on Samsung), then Add eSIM / + Add mobile plan.",
         mockTitle: "SIMs",
-        rows: [{ label: "SIM 1" }, { label: "Add eSIM", highlight: true }],
+        rows: [
+          { label: "SIM 1", sub: "On", icon: Signal },
+          { label: "Add eSIM", sub: "Download a new SIM", icon: Plus, highlight: true },
+        ],
       },
       {
         title: "Download a SIM instead",
         text: "Choose Download a SIM instead and scan the QR code we sent you. Stay connected to Wi-Fi.",
         mockTitle: "Add eSIM",
         qr: true,
-        rows: [{ label: "Download a SIM instead", highlight: true }],
+        qrLabel: "Download a SIM instead",
+        rows: [],
       },
       {
         title: "Turn it on",
         text: "Turn on the new eSIM and set it as the preferred SIM for mobile data and calls.",
         mockTitle: "SIMs",
         rows: [
-          { label: "T-Mobile eSIM", highlight: true, toggle: true },
-          { label: "Mobile data: T-Mobile" },
+          { label: "T-Mobile eSIM", sub: "On · +1 (503) 555-0100", highlight: true, toggle: true },
+          { label: "Mobile data", sub: "T-Mobile", icon: Signal },
         ],
       },
     ],
@@ -335,32 +459,36 @@ const CONTENT: Record<
         text: "Settings খুলে Cellular-এ ট্যাপ করুন (কিছু মডেলে Mobile Data নামে থাকে)।",
         mockTitle: "Settings",
         rows: [
-          { label: "Airplane Mode" },
-          { label: "Wi-Fi" },
-          { label: "Bluetooth" },
-          { label: "Cellular", highlight: true },
+          { label: "Airplane Mode", icon: Plane, color: "#ff9500" },
+          { label: "Wi-Fi", icon: Wifi, color: "#0a84ff", value: "Home" },
+          { label: "Bluetooth", icon: Bluetooth, color: "#0a84ff", value: "On" },
+          { label: "Cellular", icon: Signal, color: "#34c759", highlight: true },
         ],
       },
       {
         title: "“Add eSIM”-এ ট্যাপ করুন",
         text: "নিচে স্ক্রল করে Add eSIM-এ ট্যাপ করুন (পুরনো iOS-এ Add Cellular Plan)।",
         mockTitle: "Cellular",
-        rows: [{ label: "Primary" }, { label: "Add eSIM", highlight: true }],
+        rows: [
+          { label: "Primary", sub: "On", check: true },
+          { label: "Add eSIM", blueText: true, highlight: true },
+        ],
       },
       {
         title: "QR কোড স্ক্যান করুন",
         text: "Use QR Code বেছে নিন এবং আমরা যে QR কোড পাঠিয়েছি সেটিতে ক্যামেরা ধরুন। Wi-Fi-তে কানেক্ট থাকুন।",
         mockTitle: "Add eSIM",
         qr: true,
-        rows: [{ label: "Use QR Code", highlight: true }],
+        qrLabel: "Use QR Code",
+        rows: [],
       },
       {
         title: "নাম দিন ও ডিফল্ট করুন",
         text: "নতুন লাইনটির নাম দিন (যেমন T-Mobile), কল ও মোবাইল ডেটার জন্য এটিকে ডিফল্ট লাইন বেছে নিন, তারপর Continue / Done চাপুন।",
         mockTitle: "Default Line",
         rows: [
-          { label: "T-Mobile", highlight: true },
-          { label: "Mobile Data: T-Mobile" },
+          { label: "T-Mobile", sub: "+1 (503) 555-0100", check: true, highlight: true },
+          { label: "Mobile Data", value: "T-Mobile" },
         ],
       },
     ],
@@ -370,32 +498,36 @@ const CONTENT: Record<
         text: "Settings খুলে Network & Internet-এ ট্যাপ করুন (Samsung-এ Connections)।",
         mockTitle: "Settings",
         rows: [
-          { label: "Network & Internet", highlight: true },
-          { label: "Connected devices" },
-          { label: "Apps" },
-          { label: "Battery" },
+          { label: "Network & Internet", sub: "Wi-Fi, mobile, data usage", icon: Wifi, highlight: true },
+          { label: "Connected devices", sub: "Bluetooth, pairing", icon: Bluetooth },
+          { label: "Apps", sub: "Recent apps, default apps", icon: LayoutGrid },
+          { label: "Battery", sub: "82%", icon: BatteryFull },
         ],
       },
       {
         title: "SIMs → Add eSIM",
         text: "SIMs-এ ট্যাপ করুন (Samsung-এ SIM manager), তারপর Add eSIM / + Add mobile plan।",
         mockTitle: "SIMs",
-        rows: [{ label: "SIM 1" }, { label: "Add eSIM", highlight: true }],
+        rows: [
+          { label: "SIM 1", sub: "On", icon: Signal },
+          { label: "Add eSIM", sub: "Download a new SIM", icon: Plus, highlight: true },
+        ],
       },
       {
         title: "Download a SIM instead",
         text: "Download a SIM instead বেছে নিন এবং আমরা যে QR কোড পাঠিয়েছি সেটি স্ক্যান করুন। Wi-Fi-তে কানেক্ট থাকুন।",
         mockTitle: "Add eSIM",
         qr: true,
-        rows: [{ label: "Download a SIM instead", highlight: true }],
+        qrLabel: "Download a SIM instead",
+        rows: [],
       },
       {
         title: "চালু করুন",
         text: "নতুন eSIM-টি চালু করুন এবং মোবাইল ডেটা ও কলের জন্য এটিকে preferred SIM করে দিন।",
         mockTitle: "SIMs",
         rows: [
-          { label: "T-Mobile eSIM", highlight: true, toggle: true },
-          { label: "Mobile data: T-Mobile" },
+          { label: "T-Mobile eSIM", sub: "On · +1 (503) 555-0100", highlight: true, toggle: true },
+          { label: "Mobile data", sub: "T-Mobile", icon: Signal },
         ],
       },
     ],
@@ -500,7 +632,7 @@ const CONTENT: Record<
   },
 };
 
-function StepCards({ steps }: { steps: Step[] }) {
+function StepCards({ steps, platform }: { steps: Step[]; platform: "ios" | "android" }) {
   return (
     <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
       {steps.map((step, i) => (
@@ -508,7 +640,7 @@ function StepCards({ steps }: { steps: Step[] }) {
           key={step.title}
           className="rounded-[1.75rem] bg-white/95 p-5 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066]"
         >
-          <PhoneMock title={step.mockTitle} rows={step.rows} qr={step.qr} />
+          <PhoneMock platform={platform} title={step.mockTitle} rows={step.rows} qr={step.qr} qrLabel={step.qrLabel} />
           <p className="mt-4 flex items-center gap-2">
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] text-sm font-extrabold text-white shadow-md shadow-blue-500/30">
               {i + 1}
@@ -669,10 +801,10 @@ export default function HelpPage() {
 
       {/* ── iPhone / Android steps ───────────────────────────────── */}
       <SectionTitle id="iphone">{c.iphoneTitle}</SectionTitle>
-      <StepCards steps={c.iphoneSteps} />
+      <StepCards steps={c.iphoneSteps} platform="ios" />
 
       <SectionTitle id="android">{c.androidTitle}</SectionTitle>
-      <StepCards steps={c.androidSteps} />
+      <StepCards steps={c.androidSteps} platform="android" />
 
       <div className="mt-6 rounded-[1.75rem] bg-[#eafaf0] p-5 ring-1 ring-[#bfe9cd] dark:bg-[#0e3524] dark:ring-[#1d5c3a] sm:p-6">
         <p className="text-base font-extrabold text-[#0a2a52] dark:text-white">{c.eidTitle}</p>
@@ -695,19 +827,21 @@ export default function HelpPage() {
           {
             title: c.wifiIphoneTitle,
             steps: c.wifiIphoneSteps,
+            platform: "ios" as const,
             mockTitle: "Wi-Fi Calling",
             rows: [
               { label: "Wi-Fi Calling on This iPhone", highlight: true, toggle: true },
-              { label: "Emergency Address" },
+              { label: "Emergency Address", value: "Add" },
             ] as MockRow[],
           },
           {
             title: c.wifiAndroidTitle,
             steps: c.wifiAndroidSteps,
+            platform: "android" as const,
             mockTitle: "Wi-Fi calling",
             rows: [
-              { label: "Wi-Fi calling", highlight: true, toggle: true },
-              { label: "Emergency address" },
+              { label: "Wi-Fi calling", sub: "On", icon: Phone, highlight: true, toggle: true },
+              { label: "Emergency address", sub: "Add address", icon: Wifi },
             ] as MockRow[],
           },
         ].map((card) => (
@@ -715,7 +849,7 @@ export default function HelpPage() {
             key={card.title}
             className="rounded-[1.75rem] bg-white/95 p-6 shadow-xl shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066]"
           >
-            <PhoneMock title={card.mockTitle} rows={card.rows} />
+            <PhoneMock platform={card.platform} title={card.mockTitle} rows={card.rows} />
             <p className="mt-4 text-lg font-extrabold text-[#0a2a52] dark:text-white">{card.title}</p>
             <ol className="mt-3 space-y-2.5">
               {card.steps.map((s, i) => (
