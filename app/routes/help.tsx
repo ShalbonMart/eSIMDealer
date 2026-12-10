@@ -11,6 +11,7 @@ import {
   Check, ChevronRight, Copy, LifeBuoy, MessageCircle, MessagesSquare, Search, Smartphone, Wifi, Wrench,
 } from "lucide-react";
 import { useLang, type Lang } from "~/lib/i18n";
+import { WIFI_ADDRESSES, WIFI_STATES, type WifiAddress } from "~/lib/wifi-addresses";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -22,40 +23,6 @@ export function meta({}: Route.MetaArgs) {
     },
   ];
 }
-
-/* ── Emergency / Wi-Fi Calling addresses (by area code) ───────────── */
-const ADDRESSES = [
-  { area: "212", address: "350 5th Ave", city: "New York", state: "NY", zip: "10118" },
-  { area: "646", address: "405 Lexington Ave", city: "New York", state: "NY", zip: "10174" },
-  { area: "917", address: "200 Park Ave", city: "New York", state: "NY", zip: "10166" },
-  { area: "718", address: "1 Metrotech Center", city: "Brooklyn", state: "NY", zip: "11201" },
-  { area: "347", address: "30-30 Thomson Ave", city: "Long Island City", state: "NY", zip: "11101" },
-  { area: "929", address: "620 Atlantic Ave", city: "Brooklyn", state: "NY", zip: "11217" },
-  { area: "213", address: "633 W 5th St", city: "Los Angeles", state: "CA", zip: "90071" },
-  { area: "310", address: "9465 Wilshire Blvd", city: "Beverly Hills", state: "CA", zip: "90212" },
-  { area: "415", address: "555 California St", city: "San Francisco", state: "CA", zip: "94104" },
-  { area: "206", address: "400 Broad St", city: "Seattle", state: "WA", zip: "98109" },
-  { area: "503", address: "111 SW 5th Ave", city: "Portland", state: "OR", zip: "97204" },
-  { area: "971", address: "1000 SW Broadway", city: "Portland", state: "OR", zip: "97205" },
-  { area: "312", address: "233 S Wacker Dr", city: "Chicago", state: "IL", zip: "60606" },
-  { area: "713", address: "1000 Louisiana St", city: "Houston", state: "TX", zip: "77002" },
-  { area: "214", address: "1201 Elm St", city: "Dallas", state: "TX", zip: "75270" },
-  { area: "512", address: "600 Congress Ave", city: "Austin", state: "TX", zip: "78701" },
-  { area: "210", address: "600 E Market St", city: "San Antonio", state: "TX", zip: "78205" },
-  { area: "404", address: "191 Peachtree St NE", city: "Atlanta", state: "GA", zip: "30303" },
-  { area: "305", address: "1111 Brickell Ave", city: "Miami", state: "FL", zip: "33131" },
-  { area: "407", address: "6000 Universal Blvd", city: "Orlando", state: "FL", zip: "32819" },
-  { area: "813", address: "333 S Franklin St", city: "Tampa", state: "FL", zip: "33602" },
-  { area: "702", address: "3600 Las Vegas Blvd S", city: "Las Vegas", state: "NV", zip: "89109" },
-  { area: "602", address: "100 W Washington St", city: "Phoenix", state: "AZ", zip: "85003" },
-  { area: "303", address: "1701 California St", city: "Denver", state: "CO", zip: "80202" },
-  { area: "612", address: "80 S 8th St", city: "Minneapolis", state: "MN", zip: "55402" },
-  { area: "617", address: "200 Clarendon St", city: "Boston", state: "MA", zip: "02116" },
-  { area: "215", address: "1500 Market St", city: "Philadelphia", state: "PA", zip: "19102" },
-  { area: "202", address: "1300 Pennsylvania Ave NW", city: "Washington", state: "DC", zip: "20004" },
-  { area: "615", address: "333 Commerce St", city: "Nashville", state: "TN", zip: "37201" },
-  { area: "704", address: "101 S Tryon St", city: "Charlotte", state: "NC", zip: "28280" },
-] as const;
 
 /* ── Phone-screen illustration ────────────────────────────────────── */
 interface MockRow {
@@ -158,6 +125,8 @@ const CONTENT: Record<
     addrTitle: string;
     addrIntro: string;
     addrSearch: string;
+    addrAllStates: string;
+    addrCopyFull: string;
     addrCopy: string;
     addrCopied: string;
     addrNone: string;
@@ -281,8 +250,10 @@ const CONTENT: Record<
     ],
     addrTitle: "Emergency / Wi-Fi Calling addresses",
     addrIntro:
-      "30 ready addresses, organised by area code. Find your number's area code, tap Copy, and paste the address into the Wi-Fi Calling form.",
-    addrSearch: "Search area code or city…",
+      "5 ready addresses for every US state (255 total). Pick your state or search, then copy each field into the Wi-Fi Calling form — Address 1, Address 2, City, State, ZIP.",
+    addrSearch: "Search city, ZIP or area code…",
+    addrAllStates: "All states",
+    addrCopyFull: "Copy full address",
     addrCopy: "Copy",
     addrCopied: "Copied!",
     addrNone: "No address matches your search.",
@@ -459,8 +430,10 @@ const CONTENT: Record<
     ],
     addrTitle: "ইমার্জেন্সি / Wi-Fi Calling অ্যাড্রেস",
     addrIntro:
-      "এরিয়া কোড অনুযায়ী সাজানো ৩০টি তৈরি অ্যাড্রেস। আপনার নম্বরের এরিয়া কোড খুঁজুন, Copy চাপুন, তারপর Wi-Fi Calling ফর্মে অ্যাড্রেসটি পেস্ট করুন।",
-    addrSearch: "এরিয়া কোড বা শহর খুঁজুন…",
+      "USA-র প্রতিটি state-এর জন্য ৫টি করে তৈরি অ্যাড্রেস (মোট ২৫৫টি)। আপনার state বেছে নিন বা search করুন, তারপর প্রতিটি field কপি করে Wi-Fi Calling ফর্মে বসান — Address 1, Address 2, City, State, ZIP।",
+    addrSearch: "শহর, ZIP বা এরিয়া কোড খুঁজুন…",
+    addrAllStates: "সব state",
+    addrCopyFull: "পুরো অ্যাড্রেস কপি করুন",
     addrCopy: "কপি",
     addrCopied: "কপি হয়েছে!",
     addrNone: "আপনার খোঁজার সাথে মিলে এমন অ্যাড্রেস নেই।",
@@ -562,28 +535,105 @@ function SectionTitle({ id, children }: { id: string; children: React.ReactNode 
   );
 }
 
+
+function AddressCard({
+  a,
+  c,
+  copied,
+  onCopy,
+}: {
+  a: WifiAddress;
+  c: (typeof CONTENT)["en"];
+  copied: string | null;
+  onCopy: (key: string, text: string) => Promise<void>;
+}) {
+  const id = a.line1 + a.zip;
+  const fields: { label: string; value: string }[] = [
+    { label: "Address 1", value: a.line1 },
+    { label: "Address 2", value: a.line2 },
+    { label: "City", value: a.city },
+    { label: "State", value: a.state },
+    { label: "ZIP", value: a.zip },
+  ];
+  const full = [a.line1, a.line2, `${a.city}, ${a.state} ${a.zip}`].filter(Boolean).join(", ");
+  const fullCopied = copied === id + ":full";
+  return (
+    <div className="rounded-2xl bg-white/95 p-4 shadow-md shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066]">
+      <div className="space-y-1">
+        {fields.map((f) => {
+          const key = id + ":" + f.label;
+          const isCopied = copied === key;
+          return (
+            <div key={f.label} className="flex items-center gap-2">
+              <span className="w-[4.6rem] shrink-0 text-[11px] font-extrabold uppercase tracking-wide text-[#7d93af] dark:text-[#7d9cbd]">
+                {f.label}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm font-bold text-[#0a2a52] dark:text-white">
+                {f.value || "—"}
+              </span>
+              {f.value && (
+                <button
+                  type="button"
+                  onClick={() => void onCopy(key, f.value)}
+                  aria-label={`${c.addrCopy} ${f.label}`}
+                  className={
+                    isCopied
+                      ? "grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#16a34a] text-white shadow-md shadow-green-500/30 transition"
+                      : "grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#e8f2fe] text-[#0b6ae0] ring-1 ring-[#c9def5] transition hover:bg-[#d8eafd] dark:bg-[#123258] dark:text-[#5ea9fb] dark:ring-[#1d4066]"
+                  }
+                >
+                  {isCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        onClick={() => void onCopy(id + ":full", full)}
+        className={
+          fullCopied
+            ? "mt-3 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-[#16a34a] text-xs font-extrabold text-white shadow-md shadow-green-500/30 transition"
+            : "mt-3 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-[#e8f2fe] text-xs font-extrabold text-[#0b6ae0] ring-1 ring-[#c9def5] transition hover:bg-[#d8eafd] dark:bg-[#123258] dark:text-[#5ea9fb] dark:ring-[#1d4066]"
+        }
+      >
+        {fullCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+        {fullCopied ? c.addrCopied : c.addrCopyFull}
+      </button>
+    </div>
+  );
+}
+
 export default function HelpPage() {
   const { lang } = useLang();
   const c = CONTENT[lang];
   const [query, setQuery] = React.useState("");
+  const [stateFilter, setStateFilter] = React.useState("");
   const [copied, setCopied] = React.useState<string | null>(null);
 
-  const filtered = ADDRESSES.filter((a) => {
+  const filtered = WIFI_ADDRESSES.filter((a) => {
+    if (stateFilter && a.state !== stateFilter) return false;
     const q = query.trim().toLowerCase();
     if (!q) return true;
     return (
       a.area.includes(q) ||
       a.city.toLowerCase().includes(q) ||
       a.state.toLowerCase() === q ||
-      a.zip.includes(q)
+      a.stateName.toLowerCase().includes(q) ||
+      a.zip.includes(q) ||
+      a.line1.toLowerCase().includes(q)
     );
   });
+  const grouped = WIFI_STATES.map((st) => ({
+    ...st,
+    rows: filtered.filter((a) => a.state === st.state),
+  })).filter((g) => g.rows.length > 0);
 
-  const copyAddress = async (a: (typeof ADDRESSES)[number]) => {
-    const text = `${a.address}, ${a.city}, ${a.state} ${a.zip}`;
+  const copyText = async (key: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      setCopied(a.area + a.zip);
+      setCopied(key);
       window.setTimeout(() => setCopied(null), 1800);
     } catch {
       /* clipboard unavailable */
@@ -702,49 +752,47 @@ export default function HelpPage() {
       <p className="mt-3 max-w-3xl text-[15px] font-medium leading-relaxed text-[#5b7292] dark:text-[#9db8d4]">
         {c.addrIntro}
       </p>
-      <div className="relative mt-5 max-w-md">
-        <Search className="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-[#7d93af]" />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={c.addrSearch}
-          inputMode="search"
-          className="min-h-12 w-full rounded-full bg-white/95 py-3 pl-11 pr-4 text-sm font-semibold text-[#0a2a52] shadow-md shadow-blue-900/5 ring-1 ring-[#d5e5f6] outline-none placeholder:text-[#9db8d4] focus:ring-2 focus:ring-[#2f8ff7] dark:bg-[#0c2542] dark:text-white dark:ring-[#1d4066]"
-        />
+      <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+        <select
+          value={stateFilter}
+          onChange={(e) => setStateFilter(e.target.value)}
+          aria-label={c.addrAllStates}
+          className="min-h-12 shrink-0 rounded-full bg-white/95 px-5 py-3 text-sm font-bold text-[#0a2a52] shadow-md shadow-blue-900/5 ring-1 ring-[#d5e5f6] outline-none focus:ring-2 focus:ring-[#2f8ff7] dark:bg-[#0c2542] dark:text-white dark:ring-[#1d4066]"
+        >
+          <option value="">{c.addrAllStates}</option>
+          {WIFI_STATES.map((st) => (
+            <option key={st.state} value={st.state}>
+              {st.stateName} ({st.state})
+            </option>
+          ))}
+        </select>
+        <div className="relative w-full max-w-md">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-[#7d93af]" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={c.addrSearch}
+            inputMode="search"
+            className="min-h-12 w-full rounded-full bg-white/95 py-3 pl-11 pr-4 text-sm font-semibold text-[#0a2a52] shadow-md shadow-blue-900/5 ring-1 ring-[#d5e5f6] outline-none placeholder:text-[#9db8d4] focus:ring-2 focus:ring-[#2f8ff7] dark:bg-[#0c2542] dark:text-white dark:ring-[#1d4066]"
+          />
+        </div>
       </div>
-      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((a) => {
-          const isCopied = copied === a.area + a.zip;
-          return (
-            <div
-              key={a.area + a.zip}
-              className="flex items-center gap-3 rounded-2xl bg-white/95 p-4 shadow-md shadow-blue-900/5 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066]"
-            >
-              <span className="grid h-12 w-14 shrink-0 place-items-center rounded-xl bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] text-base font-extrabold text-white shadow-md shadow-blue-500/30">
-                {a.area}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-extrabold text-[#0a2a52] dark:text-white">{a.address}</p>
-                <p className="text-xs font-semibold text-[#5b7292] dark:text-[#9db8d4]">
-                  {a.city}, {a.state} {a.zip}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => void copyAddress(a)}
-                className={
-                  isCopied
-                    ? "flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#16a34a] px-3.5 text-xs font-extrabold text-white shadow-md shadow-green-500/30 transition"
-                    : "flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#e8f2fe] px-3.5 text-xs font-extrabold text-[#0b6ae0] ring-1 ring-[#c9def5] transition hover:bg-[#d8eafd] dark:bg-[#123258] dark:text-[#5ea9fb] dark:ring-[#1d4066]"
-                }
-              >
-                {isCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {isCopied ? c.addrCopied : c.addrCopy}
-              </button>
-            </div>
-          );
-        })}
-      </div>
+
+      {grouped.map((group) => (
+        <div key={group.state} className="mt-7">
+          <h3 className="flex items-center gap-2.5 text-lg font-extrabold text-[#0a2a52] dark:text-white">
+            <span className="grid h-9 min-w-11 place-items-center rounded-xl bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] px-2 text-sm font-extrabold text-white shadow-md shadow-blue-500/30">
+              {group.state}
+            </span>
+            {group.stateName}
+          </h3>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {group.rows.map((a) => (
+              <AddressCard key={a.line1 + a.zip} a={a} c={c} copied={copied} onCopy={copyText} />
+            ))}
+          </div>
+        </div>
+      ))}
       {filtered.length === 0 && (
         <p className="mt-5 text-sm font-semibold text-[#5b7292] dark:text-[#9db8d4]">{c.addrNone}</p>
       )}
