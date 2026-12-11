@@ -14,6 +14,7 @@ export default [
   route("help/troubleshooting", "routes/help.troubleshooting.tsx"),
   route("help/addresses", "routes/help.addresses.tsx"),
   route("zip", "routes/zip.tsx"),
+  route("manifest.webmanifest", "routes/manifest.ts"),
   route("checkout", "routes/checkout.tsx"),
   route("i/:token", "routes/inbox.tsx"),
   route("blog", "routes/blog.tsx"),

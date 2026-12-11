@@ -5,6 +5,7 @@ import {
   Scripts,
   ScrollRestoration,
   isRouteErrorResponse,
+  useLocation,
 } from "react-router";
 import type { Route } from "./+types/root";
 import "./app.css";
@@ -41,6 +42,7 @@ export const meta: Route.MetaFunction = () => [
 const themeScript = `try{var t=localStorage.getItem("esimdealer-theme");var el=document.documentElement;if(t==="dark"){el.classList.add("dark");el.setAttribute("data-theme","dark")}else{el.classList.add("light");el.setAttribute("data-theme","light")}}catch(e){document.documentElement.classList.add("light")}`;
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
   return (
     <html lang="en">
       <head>
@@ -54,7 +56,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta property="og:site_name" content="eSIMDealer.net" />
         <meta property="og:title" content={OG_TITLE} />
         <meta property="og:description" content={OG_SHORT} />
-        <meta property="og:url" content="https://esimdealer.net/" />
+        <meta property="og:url" content={`https://esimdealer.net${pathname}`} />
+        <link rel="manifest" href={`/manifest.webmanifest?start=${encodeURIComponent(pathname)}`} />
         <meta property="og:image" content="https://esimdealer.net/og-banner-v3.png" />
         <meta property="og:image:secure_url" content="https://esimdealer.net/og-banner-v3.png" />
         <meta property="og:image:type" content="image/png" />
