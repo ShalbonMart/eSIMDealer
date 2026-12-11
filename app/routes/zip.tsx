@@ -13,10 +13,13 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-interface Row { city: string; state: string; zips: string[] }
+interface Row { city: string; state: string; zips: string[]; other: string[] }
 const ROWS: Row[] = ZIP_ROWS.map((r) => {
-  const [city, state, zips] = r.split("|");
-  return { city, state, zips: zips.split(",") };
+  const [city, state, geo, other] = r.split("|");
+  const geoList = geo ? geo.split(",") : [];
+  const otherList = other ? other.split(",") : [];
+  // No geographic ZIP (small place): its ZIPs are the only option, show them.
+  return { city, state, zips: geoList.length ? geoList : otherList, other: geoList.length ? otherList : [] };
 });
 
 export default function ZipPage() {
@@ -25,6 +28,7 @@ export default function ZipPage() {
   const [q, setQ] = React.useState("");
   const [copied, setCopied] = React.useState("");
   const [expanded, setExpanded] = React.useState<string>("");
+  const [showOther, setShowOther] = React.useState<string>("");
 
   const query = q.trim().toLowerCase();
   const results = React.useMemo(() => {
@@ -33,7 +37,7 @@ export default function ZipPage() {
     // Area code (3 digits) -> matching cities from address directory
     if (/^\d{3}$/.test(digits)) {
       return WIFI_ADDRESSES.filter((a) => a.area === digits).map((a) => ({
-        city: a.city, state: a.state, zips: [a.zip], area: a.area,
+        city: a.city, state: a.state, zips: [a.zip], other: [] as string[], area: a.area,
       }));
     }
     const scored: { row: Row; score: number }[] = [];
@@ -42,7 +46,7 @@ export default function ZipPage() {
       let score = -1;
       if (city.startsWith(query)) score = 0;
       else if (city.includes(query)) score = 1;
-      else if (row.zips.some((z) => z.startsWith(query))) score = 2;
+      else if ([...row.zips, ...row.other].some((z) => z.startsWith(query))) score = 2;
       else if (`${city} ${row.state.toLowerCase()}`.includes(query)) score = 3;
       if (score >= 0) scored.push({ row, score });
       if (scored.length > 400) break;
@@ -95,7 +99,7 @@ export default function ZipPage() {
               {r.city}, {r.state}
               {r.area && <span className="ml-2 rounded-full bg-[#eef5fd] px-2 py-0.5 text-xs font-bold text-[#0b6ae0] dark:bg-[#0c2542]">({r.area})</span>}
             </p>
-            <p className="mt-1 text-xs font-bold text-[#7d93af]">{r.zips.length} ZIP code{r.zips.length > 1 ? "s" : ""}</p>
+            <p className="mt-1 text-xs font-bold text-[#16a34a]">✓ {r.zips.length} {bn ? "Recommended ZIP (activation-safe)" : "Recommended ZIPs (activation-safe)"}</p>
             <div className="mt-2.5 flex flex-wrap gap-2">
               {(expanded === `${r.city}-${r.state}` ? r.zips : r.zips.slice(0, 12)).map((zip) => (
                 <button
@@ -115,6 +119,21 @@ export default function ZipPage() {
                 </button>
               )}
             </div>
+            {r.other.length > 0 && (
+              <div className="mt-3 border-t border-dashed border-[#d5e5f6] pt-2.5 dark:border-[#1d4066]">
+                <button type="button" onClick={() => setShowOther(showOther === `${r.city}-${r.state}` ? "" : `${r.city}-${r.state}`)}
+                  className="text-xs font-bold text-[#7d93af] underline-offset-2 hover:underline">
+                  {showOther === `${r.city}-${r.state}` ? (bn ? "লুকাও" : "Hide") : `${bn ? "PO Box / special ZIP দেখাও" : "Show PO Box / special ZIPs"} (${r.other.length})`} — {bn ? "activation-এ use করো না" : "do not use for activation"}
+                </button>
+                {showOther === `${r.city}-${r.state}` && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {r.other.map((zip) => (
+                      <span key={zip} className="rounded-full bg-[#f1f5f9] px-2.5 py-1 text-xs font-bold tabular-nums text-[#7d93af] dark:bg-[#0c2542]">{zip}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         ))}
       </div>
