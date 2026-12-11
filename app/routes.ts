@@ -13,6 +13,7 @@ export default [
   route("help/wifi-android", "routes/help.wifi-android.tsx"),
   route("help/troubleshooting", "routes/help.troubleshooting.tsx"),
   route("help/addresses", "routes/help.addresses.tsx"),
+  route("zip", "routes/zip.tsx"),
   route("checkout", "routes/checkout.tsx"),
   route("i/:token", "routes/inbox.tsx"),
   route("blog", "routes/blog.tsx"),
