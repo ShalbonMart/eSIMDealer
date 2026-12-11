@@ -6,7 +6,11 @@ import { WIFI_ADDRESSES } from "~/lib/wifi-addresses";
 import { ZIP_ROWS } from "~/lib/zip-data";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "USA ZIP Code Finder — eSIMDealer.net" }];
+  return [
+    { title: "USA ZIP Code Finder — eSIMDealer.net" },
+    { property: "og:url", content: "https://esimdealer.net/zip" },
+    { tagName: "link", rel: "canonical", href: "https://esimdealer.net/zip" },
+  ];
 }
 
 interface Row { city: string; state: string; zips: string[] }
