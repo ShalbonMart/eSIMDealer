@@ -20,6 +20,7 @@ export default function ZipPage() {
   const bn = lang === "bn";
   const [q, setQ] = React.useState("");
   const [copied, setCopied] = React.useState("");
+  const [expanded, setExpanded] = React.useState<string>("");
 
   const query = q.trim().toLowerCase();
   const results = React.useMemo(() => {
@@ -90,8 +91,9 @@ export default function ZipPage() {
               {r.city}, {r.state}
               {r.area && <span className="ml-2 rounded-full bg-[#eef5fd] px-2 py-0.5 text-xs font-bold text-[#0b6ae0] dark:bg-[#0c2542]">({r.area})</span>}
             </p>
+            <p className="mt-1 text-xs font-bold text-[#7d93af]">{r.zips.length} ZIP code{r.zips.length > 1 ? "s" : ""}</p>
             <div className="mt-2.5 flex flex-wrap gap-2">
-              {r.zips.map((zip) => (
+              {(expanded === `${r.city}-${r.state}` ? r.zips : r.zips.slice(0, 12)).map((zip) => (
                 <button
                   key={zip}
                   type="button"
@@ -102,6 +104,12 @@ export default function ZipPage() {
                   {zip}
                 </button>
               ))}
+              {r.zips.length > 12 && (
+                <button type="button" onClick={() => setExpanded(expanded === `${r.city}-${r.state}` ? "" : `${r.city}-${r.state}`)}
+                  className="rounded-full bg-[#eef5fd] px-3.5 py-1.5 text-sm font-extrabold text-[#0b6ae0] transition hover:bg-[#dcecfb] dark:bg-[#0c2542] dark:text-[#5ea9fb]">
+                  {expanded === `${r.city}-${r.state}` ? (bn ? "কম দেখাও" : "Show less") : `${bn ? "সব দেখাও" : "Show all"} (${r.zips.length})`}
+                </button>
+              )}
             </div>
           </div>
         ))}
