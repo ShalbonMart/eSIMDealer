@@ -1,5 +1,5 @@
 import {
-  HelpCircle, Home, LayoutGrid, LifeBuoy, Lock, LogIn, LogOut, Mail, Menu, Moon, ShoppingBag, Sun, UserPlus, X, Zap,
+  HelpCircle, Home, LayoutGrid, LifeBuoy, Lock, MapPin, LogIn, LogOut, Mail, Menu, Moon, ShoppingBag, Sun, UserPlus, X, Zap,
 } from "lucide-react";
 import * as React from "react";
 import { Link, NavLink, useNavigate } from "react-router";
@@ -134,6 +134,7 @@ const NAV = [
   { to: "/shop", labelKey: "nav.shop", icon: ShoppingBag, end: false },
   { to: "/activation", labelKey: "nav.activation", icon: Zap, end: false },
   { to: "/help", labelKey: "nav.help", icon: LifeBuoy, end: false },
+  { to: "/zip", labelKey: "nav.zip", icon: MapPin, end: false },
   { to: "/blog", labelKey: "nav.blog", icon: LayoutGrid, end: false },
   { to: "/faq", labelKey: "nav.faq", icon: HelpCircle, end: false },
   { to: "/contact", labelKey: "nav.contact", icon: Mail, end: false },
