@@ -168,34 +168,6 @@ export default function ProxyPage() {
         ))}
       </section>
 
-      <section className="mt-12">
-        <h2 className="text-2xl font-extrabold">{bn ? "সব মোবাইল IP প্যাকেজ" : "All Mobile IP Packages"}</h2>
-        <p className="mt-1 text-sm text-default-500">{bn ? "প্রতিটা plan-এর সব মেয়াদ একসাথে।" : "Every plan, every duration, in one place."}</p>
-        <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {FAMILIES.map((f) => (
-            <article key={f} className={`rounded-3xl bg-[#04122e] p-5 text-white shadow-lg ring-1 ${FAM[f].ring}`}>
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="text-lg font-extrabold">{f}</h3>
-                <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold">{bn ? FAM[f].tag[1] : FAM[f].tag[0]}</span>
-              </div>
-              <p className="mt-1 text-sm text-slate-300">{bn ? FAM[f].desc[1] : FAM[f].desc[0]}</p>
-              <div className="mt-4 space-y-2">
-                {catalog.filter((c) => c.family === f).map((c) => (
-                  <div key={c.id} className="flex items-center justify-between gap-2 rounded-2xl bg-white/[0.06] px-3.5 py-2.5 ring-1 ring-white/10">
-                    <span className="text-sm font-semibold">{c.duration}</span>
-                    <span className="text-sm"><b className="text-green-400">৳{c.bdt.toLocaleString()}</b> <span className="text-slate-400">≈${c.usd}</span></span>
-                    <button onClick={() => pay(c.usd, `${c.family} Mobile IP ${c.duration} [pkg:${c.id}]`)}
-                      className="rounded-full bg-green-500 px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:brightness-110">
-                      {bn ? "কিনুন" : "Buy"}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
       <section className="mt-12 overflow-hidden rounded-[2rem] bg-[#020b1f] p-6 text-white shadow-2xl ring-1 ring-cyan-400/30 sm:p-8">
         <h2 className="text-2xl font-extrabold">ISP · IPv4 · IPv6 Proxy</h2>
         <p className="mt-1 text-sm text-slate-300">{bn ? "দেশ, মেয়াদ, পরিমাণ বেছে নিন — দাম সাথে সাথে দেখাবে।" : "Pick country, period and quantity — price updates instantly."}</p>

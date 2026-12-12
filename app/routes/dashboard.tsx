@@ -1,16 +1,26 @@
 import * as React from "react";
 import { Link } from "react-router";
+import { LayoutDashboard, Package, Globe, ShoppingBag, Zap, LifeBuoy, Mail } from "lucide-react";
 import type { Route } from "./+types/dashboard";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "My Dashboard — eSIMDealer.net" }, { name: "robots", content: "noindex" }];
 }
-
 interface Order { order_id: string; description: string; status: string; amount_usd: number; created_at: number; delivered: number }
+
+const NAV = [
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, active: true },
+  { to: "/proxy", label: "Buy Proxy", icon: Globe },
+  { to: "/shop", label: "Buy eSIM", icon: ShoppingBag },
+  { to: "/activation", label: "Activation", icon: Zap },
+  { to: "/help", label: "Help", icon: LifeBuoy },
+  { to: "/", label: "Temp Mail", icon: Mail },
+];
 
 export default function DashboardPage() {
   const [orders, setOrders] = React.useState<Order[] | null>(null);
   const [email, setEmail] = React.useState("");
+  const [filter, setFilter] = React.useState("all");
   React.useEffect(() => {
     fetch("/api/myorders").then(async (r) => {
       const d = await r.json().catch(() => ({}));
@@ -20,46 +30,84 @@ export default function DashboardPage() {
   }, []);
   const paid = orders?.filter((o) => ["finished", "delivered", "manual"].includes(o.status)).length ?? 0;
   const delivered = orders?.filter((o) => o.delivered).length ?? 0;
+  const pending = (orders?.length ?? 0) - delivered;
+  const shown = orders?.filter((o) =>
+    filter === "all" ? true : filter === "delivered" ? o.delivered : !o.delivered) ?? [];
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-8">
-      <div className="overflow-hidden rounded-3xl bg-[#020b1f] p-6 text-white shadow-2xl ring-1 ring-cyan-400/30 sm:p-8">
-        <h1 className="text-3xl font-extrabold">My <span className="text-green-400">Dashboard</span></h1>
-        <p className="mt-1 text-sm text-slate-300">{email || "Login kore order, proxy ar delivery ekhane dekho."}</p>
-        <div className="mt-5 grid grid-cols-3 gap-3 text-center">
-          {[[String(orders?.length ?? 0), "Orders"], [String(paid), "Paid"], [String(delivered), "Delivered"]].map(([n, l]) => (
-            <div key={l} className="rounded-2xl bg-white/10 p-4"><div className="text-2xl font-extrabold text-green-400">{n}</div><div className="text-xs text-slate-300">{l}</div></div>
+    <main className="mx-auto grid w-full max-w-6xl gap-5 px-4 py-6 sm:py-8 lg:grid-cols-[240px_1fr]">
+      <aside className="h-fit overflow-hidden rounded-3xl bg-[#020b1f] p-4 text-white shadow-2xl ring-1 ring-cyan-400/30 lg:sticky lg:top-24">
+        <div className="flex items-center gap-3 px-2 py-2">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-green-500/20 font-extrabold text-green-300">
+            {(email[0] ?? "M").toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <div className="truncate text-sm font-bold">{email || "My Account"}</div>
+            <div className="text-xs text-slate-400">eSIMDealer.net</div>
+          </div>
+        </div>
+        <nav className="mt-3 flex gap-1 overflow-x-auto lg:flex-col">
+          {NAV.map(({ to, label, icon: Icon, active }) => (
+            <Link key={to} to={to}
+              className={`flex shrink-0 items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-bold transition ${active ? "bg-green-500 text-white shadow-lg shadow-green-500/30" : "text-slate-300 hover:bg-white/10"}`}>
+              <Icon className="h-4 w-4" /> {label}
+            </Link>
+          ))}
+        </nav>
+      </aside>
+
+      <section>
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {[
+            [String(orders?.length ?? 0), "Total Orders", "text-cyan-500"],
+            [String(paid), "Paid", "text-blue-500"],
+            [String(delivered), "Delivered", "text-green-500"],
+            [String(Math.max(0, pending)), "Pending", "text-amber-500"],
+          ].map(([n, l, c]) => (
+            <div key={l} className="rounded-3xl border border-default-200 bg-content1 p-5 shadow-sm">
+              <div className={`text-3xl font-extrabold ${c}`}>{n}</div>
+              <div className="mt-1 text-xs font-semibold text-default-500">{l}</div>
+            </div>
           ))}
         </div>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Link to="/proxy" className="rounded-full bg-green-500 px-5 py-2.5 font-bold text-white hover:brightness-110">Buy Proxy</Link>
-          <Link to="/shop" className="rounded-full bg-white/10 px-5 py-2.5 font-bold text-white ring-1 ring-white/30 hover:bg-white/20">Buy eSIM</Link>
-          <Link to="/activation" className="rounded-full bg-white/10 px-5 py-2.5 font-bold text-white ring-1 ring-white/30 hover:bg-white/20">Activation</Link>
-        </div>
-      </div>
 
-      <h2 className="mb-4 mt-8 text-xl font-bold">My Orders</h2>
-      {orders === null && <p className="text-sm text-default-500">Loading…</p>}
-      {orders?.length === 0 && (
-        <div className="rounded-2xl border border-default-200 bg-content1 p-6 text-sm text-default-500">
-          Kono order pawa jay ni. Order-er email diye login thakle ekhane dekhabe. Na hole order link-ta khulo.
-          <div className="mt-3"><Link to="/login" className="font-bold text-primary">Login →</Link></div>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="flex items-center gap-2 text-xl font-extrabold"><Package className="h-5 w-5 text-green-500" /> My Orders</h1>
+          <div className="flex gap-1.5">
+            {[["all", "All"], ["delivered", "Delivered"], ["pending", "Pending"]].map(([k, l]) => (
+              <button key={k} onClick={() => setFilter(k)}
+                className={`rounded-full px-3.5 py-1.5 text-sm font-bold transition ${filter === k ? "bg-green-500 text-white" : "bg-default-100 hover:bg-default-200"}`}>
+                {l}
+              </button>
+            ))}
+          </div>
         </div>
-      )}
-      <div className="space-y-3">
-        {orders?.map((o) => (
-          <Link key={o.order_id} to={`/order?o=${o.order_id}`}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-default-200 bg-content1 p-4 transition hover:border-primary hover:shadow-lg">
-            <div>
-              <div className="font-semibold">{o.description.replace(/\[pkg:[^\]]+\]/, "")}</div>
-              <div className="text-xs text-default-500">${o.amount_usd} · {new Date(o.created_at).toLocaleString()}</div>
+
+        {orders === null && <p className="mt-4 text-sm text-default-500">Loading…</p>}
+        {shown.length === 0 && orders !== null && (
+          <div className="mt-4 rounded-3xl border border-default-200 bg-content1 p-6 text-sm text-default-500 shadow-sm">
+            Kono order nai. Order-er email diye login thakle ekhane dekhabe.
+            <div className="mt-3 flex gap-2">
+              <Link to="/proxy" className="rounded-full bg-green-500 px-4 py-2 font-bold text-white">Buy Proxy</Link>
+              <Link to="/login" className="rounded-full bg-default-100 px-4 py-2 font-bold">Login</Link>
             </div>
-            <span className={`rounded-full px-3 py-1 text-xs font-bold ${o.delivered ? "bg-green-100 text-green-700" : o.status === "finished" ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700"}`}>
-              {o.delivered ? "Delivered ✓" : o.status}
-            </span>
-          </Link>
-        ))}
-      </div>
+          </div>
+        )}
+        <div className="mt-4 space-y-3">
+          {shown.map((o) => (
+            <Link key={o.order_id} to={`/order?o=${o.order_id}`}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-default-200 bg-content1 p-4 shadow-sm transition hover:border-green-400 hover:shadow-lg">
+              <div className="min-w-0">
+                <div className="truncate font-bold">{o.description.replace(/\[pkg:[^\]]+\]/, "")}</div>
+                <div className="text-xs text-default-500">${o.amount_usd} · {new Date(o.created_at).toLocaleString()}</div>
+              </div>
+              <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${o.delivered ? "bg-green-100 text-green-700" : o.status === "finished" ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700"}`}>
+                {o.delivered ? "Delivered ✓" : o.status}
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
     </main>
   );
 }
