@@ -1,6 +1,6 @@
 import { TEMPMAIL_DOMAINS, escapeRegExp } from "~/lib/domains";
 import type { StoredAttachmentMeta, StoredMessage } from "~/lib/tempmail";
-import type { MailKVNamespace } from "~/lib/cloudflare-env";
+import type { D1Database, MailKVNamespace } from "~/lib/cloudflare-env";
 
 /**
  * Shared KV storage helpers for tempmail inboxes.
@@ -208,12 +208,42 @@ export function parseStoredInbox(raw: string | null): StoredMessage[] {
   }
 }
 
+/* D1 mirror: KV is eventually consistent (new mail can take up to ~60s
+   to appear at another edge), D1 reads are strongly consistent — so the
+   inbox JSON is dual-written to D1 and read from there first. KV stays
+   as backup/fallback and for attachment bytes. */
+let tableReady = false;
+async function ensureTable(db: D1Database): Promise<void> {
+  if (tableReady) return;
+  await db.prepare("CREATE TABLE IF NOT EXISTS mail_inboxes (address TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)").run();
+  tableReady = true;
+}
+async function writeMirror(db: D1Database | undefined, address: string, list: StoredMessage[]): Promise<void> {
+  if (!db) return;
+  try {
+    await ensureTable(db);
+    await db.prepare("INSERT INTO mail_inboxes (address, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(address) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at")
+      .bind(address.trim().toLowerCase(), JSON.stringify(list), Date.now()).run();
+  } catch { /* KV copy still exists */ }
+}
+
 export async function readInbox(
   kv: MailKVNamespace,
   address: string,
+  db?: D1Database,
 ): Promise<StoredMessage[]> {
+  if (db) {
+    try {
+      await ensureTable(db);
+      const row = await db.prepare("SELECT data FROM mail_inboxes WHERE address = ?")
+        .bind(address.trim().toLowerCase()).first<{ data: string }>();
+      if (row?.data) return parseStoredInbox(row.data);
+    } catch { /* fall through to KV */ }
+  }
   try {
-    return parseStoredInbox(await kv.get(inboxKey(address)));
+    const list = parseStoredInbox(await kv.get(inboxKey(address)));
+    if (db && list.length) void writeMirror(db, address, list);
+    return list;
   } catch {
     return [];
   }
@@ -224,31 +254,29 @@ export async function appendToInbox(
   kv: MailKVNamespace,
   address: string,
   message: StoredMessage,
+  db?: D1Database,
 ): Promise<StoredMessage[]> {
-  const existing = await readInbox(kv, address);
+  const existing = await readInbox(kv, address, db);
   const next = [message, ...existing.filter((m) => m.id !== message.id)].slice(
     0,
     MAX_MESSAGES_PER_INBOX,
   );
+  await writeMirror(db, address, next);
   await kv.put(inboxKey(address), JSON.stringify(next));
   return next;
 }
 
-/**
- * Remove one message (by id) from an inbox and write the list back.
- * Also deletes the removed message's attachment keys (indexes come from
- * its stored metas — only `stored: true` entries have a KV key).
- * Returns the updated list. A no-op (no KV write) when the id is absent.
- */
 export async function deleteFromInbox(
   kv: MailKVNamespace,
   address: string,
   id: string,
+  db?: D1Database,
 ): Promise<StoredMessage[]> {
-  const existing = await readInbox(kv, address);
+  const existing = await readInbox(kv, address, db);
   const removed = existing.find((m) => m.id === id);
   const next = existing.filter((m) => m.id !== id);
   if (next.length !== existing.length) {
+    await writeMirror(db, address, next);
     await kv.put(inboxKey(address), JSON.stringify(next));
     if (removed?.attachments?.length && typeof kv.delete === "function") {
       await Promise.all(
