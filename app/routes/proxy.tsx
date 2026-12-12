@@ -87,7 +87,7 @@ export default function ProxyPage() {
       <section className="relative overflow-hidden rounded-[2rem] bg-[#020b1f] text-white shadow-2xl ring-1 ring-cyan-400/30">
         <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-blue-600/30 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 left-1/3 h-56 w-56 rounded-full bg-green-500/20 blur-3xl" />
-        <div className="relative grid gap-8 p-6 sm:p-10 lg:grid-cols-[1fr_1.15fr]">
+        <div className="relative grid gap-8 p-6 sm:p-10 ">
           <div className="flex flex-col justify-center">
             <span className="w-fit rounded-full bg-green-500/15 px-3 py-1 text-xs font-bold text-green-300 ring-1 ring-green-400/40">
               {bn ? "আসল USA মোবাইল নেটওয়ার্ক" : "Real USA Mobile Network"}
@@ -114,46 +114,11 @@ export default function ProxyPage() {
             </Link>
           </div>
 
-          <div className="rounded-3xl bg-white/[0.06] p-5 ring-1 ring-white/15 backdrop-blur sm:p-6">
-            <div className="flex items-center justify-between">
-              <h2 className="font-extrabold">{bn ? "IP কিনুন" : "Buy IP"}</h2>
-              <span className="rounded-full bg-cyan-500/15 px-2.5 py-1 text-xs font-bold text-cyan-300 ring-1 ring-cyan-400/40">{bn ? "৩ ধাপ" : "3 steps"}</span>
-            </div>
-            <div className="mt-5 text-xs font-bold uppercase tracking-wider text-cyan-300">1 · Plan</div>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {FAMILIES.map((f) => (
-                <button key={f} onClick={() => { setFamily(f); setPkgId(""); }} className={pill(family === f)}>{f}</button>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-slate-400">{bn ? FAM[family].desc[1] : FAM[family].desc[0]}</p>
-            <div className="mt-5 text-xs font-bold uppercase tracking-wider text-cyan-300">2 · {bn ? "মেয়াদ" : "Duration"}</div>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {famPkgs.map((c) => (
-                <button key={c.id} onClick={() => setPkgId(c.id)} className={pill(sel?.id === c.id)}>{c.duration}</button>
-              ))}
-            </div>
-            <div className="mt-5 text-xs font-bold uppercase tracking-wider text-cyan-300">3 · State</div>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {STATES.map((st) => (
-                <button key={st} onClick={() => setState(st)}
-                  className={`rounded-full px-3 py-1.5 text-sm font-semibold transition ${state === st ? "bg-cyan-500 text-white" : "bg-white/10 text-slate-200 hover:bg-white/20"}`}>
-                  {st}
-                </button>
-              ))}
-            </div>
-            {sel && (
-              <div className="mt-6 flex flex-wrap items-end justify-between gap-4 border-t border-white/10 pt-5">
-                <div>
-                  <div className="text-sm text-slate-300">{sel.family} · {sel.duration} · {state}</div>
-                  <div className="text-4xl font-extrabold text-green-400">৳{sel.bdt.toLocaleString()}</div>
-                  <div className="text-sm text-slate-400">≈ ${sel.usd} · {bn ? "সাথে সাথে delivery" : "instant delivery"}</div>
-                </div>
-                <button onClick={() => { setStep(1); setWizard(true); }}
-                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-green-500 to-emerald-500 px-7 py-3.5 font-extrabold text-white shadow-lg shadow-green-500/30 transition hover:brightness-110">
-                  <CreditCard className="h-5 w-5" /> {bn ? "ক্রিপ্টো দিয়ে কিনুন" : "Buy with Crypto"}
-                </button>
-              </div>
-            )}
+          <div className="mt-2 flex flex-wrap gap-3">
+            <button onClick={() => { setStep(1); setWizard(true); }}
+              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-green-500 to-emerald-600 px-8 py-4 text-lg font-extrabold text-white shadow-lg shadow-green-500/40 transition hover:brightness-110">
+              <CreditCard className="h-5 w-5" /> + {bn ? "নতুন Proxy কিনুন" : "Buy New Proxy"}
+            </button>
           </div>
         </div>
       </section>
@@ -261,160 +226,176 @@ export default function ProxyPage() {
       </section>
     
       {wizard && (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setWizard(false)}>
-          <div className="flex max-h-[96vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-white text-slate-900 shadow-2xl dark:bg-neutral-900 dark:text-white sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-4 dark:border-white/10">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-xl dark:bg-emerald-500/15">🛍️</div>
-              <div className="flex-1">
-                <div className="font-extrabold">Buy Proxy</div>
-                <div className="text-xs text-slate-500">Complete your purchase in a few steps</div>
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-2 backdrop-blur-sm sm:p-4" onClick={() => setWizard(false)}>
+          <div className="flex max-h-[96vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white text-slate-900 shadow-2xl dark:bg-neutral-900 dark:text-white" onClick={(e) => e.stopPropagation()}>
+            <div className="px-5 pt-5 sm:px-8">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-2xl font-extrabold">Buy Proxy</div>
+                  <div className="text-slate-500">{step === 1 ? "Select the proxy family that fits your needs" : step === 2 ? `Set up your ${family} Proxy configuration` : "Choose your plan duration and complete purchase"}</div>
+                  <div className="mt-2 h-0.5 w-24 rounded bg-emerald-600" />
+                </div>
+                <button onClick={() => setWizard(false)} className="text-xl text-slate-500 hover:text-slate-900 dark:hover:text-white">✕</button>
               </div>
-              <button onClick={() => setWizard(false)} className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 font-bold dark:bg-white/10">✕</button>
-            </div>
-            <div className="flex items-center px-8 pt-4">
-              {["Choose Proxy Type", "Configure", "Select Plan"].map((label, i) => (
-                <React.Fragment key={label}>
-                  <div className="flex flex-col items-center">
-                    <div className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-extrabold ${step >= i + 1 ? "bg-emerald-700 text-white" : "bg-slate-200 text-slate-500"}`}>{step > i + 1 ? "✓" : i + 1}</div>
-                    <div className={`mt-1 whitespace-nowrap text-[11px] font-bold ${step === i + 1 ? "" : "text-slate-400"}`}>{label}</div>
+              <div className="mt-5 grid grid-cols-3 gap-4">
+                {["1 Choose Proxy Type", "2 Configure Your Proxy", "3 Select Duration & Complete"].map((label, i) => (
+                  <div key={label}>
+                    <div className={`h-1 rounded-full ${step >= i + 1 ? "bg-emerald-700" : "bg-slate-200 dark:bg-white/15"}`} />
+                    <div className={`mt-2 text-xs font-bold sm:text-sm ${step === i + 1 ? "" : "text-slate-400"}`}>{label}</div>
                   </div>
-                  {i < 2 && <div className={`mx-2 mb-5 h-0.5 flex-1 ${step > i + 1 ? "bg-emerald-600" : "bg-slate-200"}`} />}
-                </React.Fragment>
-              ))}
+                ))}
+              </div>
             </div>
-            <div className="flex-1 overflow-y-auto px-5 py-4">
+
+            <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-8">
               {step === 1 && (
-                <>
-                  <h3 className="text-lg font-extrabold">Choose Your Proxy Type</h3>
-                  <p className="text-sm text-slate-500">Select the proxy family that best fits your needs.</p>
-                  <div className="mt-4 space-y-3">
-                    {FAMILIES.map((f) => {
-                      const pkgs = catalog.filter((c) => c.family === f);
-                      const min = Math.min(...pkgs.map((c) => c.usd));
-                      const active = family === f;
-                      return (
-                        <button key={f} onClick={() => { setFamily(f); setPkgId(""); }}
-                          className={`relative w-full overflow-hidden rounded-2xl border-2 p-4 text-left transition ${active ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-500/10" : "border-slate-200 hover:border-emerald-300 dark:border-white/10"}`}>
-                          {active && <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">✓</span>}
-                          <div className="flex items-start justify-between gap-3">
-                            <div>
-                              <div className="font-extrabold">{f} Package</div>
-                              <div className="text-sm text-slate-500">{FAM[f].desc[bn ? 1 : 0]}</div>
-                              <div className="mt-2 flex flex-wrap gap-1.5">
-                                {["Unlimited Bandwidth", "HTTP + SOCKS5", "IP Rotation", "Instant Delivery"].map((chip) => (
-                                  <span key={chip} className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">{chip}</span>
-                                ))}
-                              </div>
-                            </div>
-                            <div className="shrink-0 text-right">
-                              <div className="text-[11px] font-semibold text-slate-400">Starting at</div>
-                              <div className="text-xl font-extrabold">${min}</div>
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </>
+                <div className="grid gap-5 md:grid-cols-2">
+                  {FAMILIES.map((f) => {
+                    const pkgs = catalog.filter((c) => c.family === f);
+                    const min = pkgs.reduce((a, c) => c.usd < a.usd ? c : a, pkgs[0]);
+                    const active = family === f;
+                    const accent = f === "Golden" ? "bg-amber-400" : f === "Turbo" ? "bg-slate-800" : f === "Nitro" ? "bg-emerald-500" : f === "Silver" ? "bg-slate-300" : f === "Injection" ? "bg-pink-500" : "bg-violet-500";
+                    return (
+                      <button key={f} onClick={() => { setFamily(f); setPkgId(""); }}
+                        className={`relative overflow-hidden rounded-xl border p-5 text-left transition ${active ? "border-2 border-emerald-600 bg-emerald-50 dark:bg-emerald-500/10" : "border-slate-200 bg-slate-50 hover:border-emerald-300 dark:border-white/10 dark:bg-white/5"}`}>
+                        <span className={`absolute inset-x-0 top-0 h-1 ${accent}`} />
+                        {active && <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-md bg-white font-bold text-emerald-600 shadow">✓</span>}
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-12 w-12 items-center justify-center rounded-[10px] border border-slate-200 bg-white text-xl dark:border-white/10 dark:bg-neutral-800">🌐</span>
+                          <span className="text-xl font-extrabold">{f} Package</span>
+                          <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-500 dark:border-white/10 dark:bg-neutral-800">{pkgs.length} plans</span>
+                        </div>
+                        <div className="mt-3 text-sm font-semibold text-slate-600 dark:text-slate-300">{FAM[f].tag[bn ? 1 : 0]}</div>
+                        <div className="text-slate-500">{FAM[f].desc[bn ? 1 : 0]}</div>
+                        <div className="mt-3 font-extrabold">Starting from ${min.usd} <span className="font-semibold text-slate-400">/ {min.duration}</span></div>
+                        <div className="mt-3 space-y-2">
+                          {["Unlimited Bandwidth", "HTTP + SOCKS5", "IP Rotation", "Instant Delivery"].map((chip) => (
+                            <span key={chip} className="mr-2 inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-1.5 text-sm text-slate-600 dark:bg-white/10 dark:text-slate-300">✓ {chip}</span>
+                          ))}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               )}
+
               {step === 2 && (
                 <>
-                  <h3 className="text-lg font-extrabold">Configure Your Proxy</h3>
-                  <p className="text-sm text-slate-500">Set location, protocol, and authentication for your {family} Package.</p>
-                  <div className="mt-5 text-xs font-extrabold uppercase tracking-wider text-slate-400">Location</div>
-                  <div className="mt-2 grid grid-cols-2 gap-3">
-                    <label className="text-sm font-bold">🌐 Country
-                      <select className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 font-semibold dark:border-white/10 dark:bg-neutral-800" value="United States" disabled>
-                        <option>United States</option>
-                      </select>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-white/10 dark:bg-white/5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-[10px] border border-slate-200 bg-white text-xl dark:border-white/10 dark:bg-neutral-800">🌐</span>
+                        <div><div className="text-xl font-extrabold">{family} Proxy</div><div className="text-sm text-slate-500">{FAM[family].desc[bn ? 1 : 0]}</div></div>
+                      </div>
+                      <div className="font-extrabold">Starting from ${Math.min(...famPkgs.map((c) => c.usd))}</div>
+                    </div>
+                    <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                      {[["Network", "T-Mobile / AT&T / Verizon"], ["States", "13+ USA"], ["Protocol", protocol], ["Auth", auth === "userpass" ? "Username/Password" : "IP Whitelist"]].map(([k, v]) => (
+                        <div key={k}><div className="text-xs text-slate-400">{k}</div><div className="font-bold">{v}</div></div>
+                      ))}
+                    </div>
+                  </div>
+                  <h3 className="mt-6 text-lg font-extrabold">Location Settings</h3>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <label className="text-sm font-bold">Country
+                      <select className="mt-1.5 h-12 w-full rounded-lg border border-slate-300 bg-white px-3 font-semibold dark:border-white/15 dark:bg-neutral-800" value="United States" disabled><option>United States</option></select>
                     </label>
-                    <label className="text-sm font-bold">📍 State
-                      <select className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 font-semibold dark:border-white/10 dark:bg-neutral-800" value={state} onChange={(e) => setState(e.target.value)}>
+                    <label className="text-sm font-bold">State
+                      <select className="mt-1.5 h-12 w-full rounded-lg border border-slate-300 bg-white px-3 font-semibold dark:border-white/15 dark:bg-neutral-800" value={state} onChange={(e) => setState(e.target.value)}>
                         {STATES.map((st) => <option key={st}>{st}</option>)}
                       </select>
+                      <span className="mt-1 block text-xs font-normal text-slate-400">Order-er por free state change korte parben.</span>
                     </label>
                   </div>
-                  <div className="mt-5 text-xs font-extrabold uppercase tracking-wider text-slate-400">Protocol</div>
-                  <div className="mt-2 grid grid-cols-2 gap-3">
+                  <h3 className="mt-6 text-lg font-extrabold">Protocol</h3>
+                  <div className="mt-3 grid grid-cols-2 gap-3">
                     {["SOCKS5", "HTTP"].map((pr) => (
-                      <button key={pr} onClick={() => setProtocol(pr)}
-                        className={`rounded-2xl border-2 py-3 font-extrabold ${protocol === pr ? "border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10" : "border-slate-200 dark:border-white/10"}`}>
-                        {protocol === pr ? "✓ " : ""}{pr}
-                      </button>
+                      <button key={pr} onClick={() => setProtocol(pr)} className={`h-12 rounded-lg border-2 font-extrabold ${protocol === pr ? "border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10" : "border-slate-200 dark:border-white/10"}`}>{protocol === pr ? "✓ " : ""}{pr}</button>
                     ))}
                   </div>
-                  <p className="mt-1.5 text-xs text-slate-500">Delivery-te HTTP ar SOCKS5 dutai port paben — jeta lagbe bebohar korun.</p>
-                  <div className="mt-5 text-xs font-extrabold uppercase tracking-wider text-slate-400">Authentication</div>
-                  <div className="mt-2 grid grid-cols-2 gap-3">
+                  <h3 className="mt-6 text-lg font-extrabold">Proxy Credentials</h3>
+                  <div className="mt-3 grid grid-cols-2 gap-3">
                     {[["userpass", "🔑 Username & Password"], ["whitelist", "🛡️ IP Whitelist"]].map(([k, l]) => (
-                      <button key={k} onClick={() => setAuth(k)}
-                        className={`rounded-2xl border-2 py-3 text-sm font-extrabold ${auth === k ? "border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10" : "border-slate-200 dark:border-white/10"}`}>
-                        {l}
-                      </button>
+                      <button key={k} onClick={() => setAuth(k)} className={`h-12 rounded-lg border-2 text-sm font-extrabold ${auth === k ? "border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10" : "border-slate-200 dark:border-white/10"}`}>{l}</button>
                     ))}
                   </div>
-                  <p className="mt-1.5 text-xs text-slate-500">{auth === "userpass" ? "Credentials auto-generated hobe, delivery-te paben." : "Order-er por My Order page theke IP set korte parben."}</p>
-                  <div className="mt-5 flex items-center justify-between">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400">Quantity</span>
-                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-700 dark:bg-emerald-500/15">{wqty} proxy</span>
-                  </div>
-                  <div className="mt-2 flex items-center gap-3">
-                    <input type="range" min={1} max={10} value={wqty} onChange={(e) => setWqty(Number(e.target.value))} className="flex-1 accent-emerald-600" />
-                    <input type="number" min={1} max={10} value={wqty} onChange={(e) => setWqty(Math.max(1, Math.min(10, Number(e.target.value) || 1)))}
-                      className="w-16 rounded-xl border border-slate-200 px-2 py-2 text-center font-bold dark:border-white/10 dark:bg-neutral-800" />
-                  </div>
+                  <p className="mt-2 text-sm text-slate-500">{auth === "userpass" ? "Credentials auto-generated hobe, delivery-te HTTP + SOCKS5 port shoho paben." : "Order-er por My Order page theke apnar IP set korte parben."}</p>
                 </>
               )}
+
               {step === 3 && (
-                <>
-                  <h3 className="text-lg font-extrabold">Select Duration</h3>
-                  <p className="text-sm text-slate-500">Choose how long you need the proxy. Longer durations offer better value.</p>
-                  <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {famPkgs.map((c) => {
-                      const active = sel.id === c.id;
-                      return (
-                        <button key={c.id} onClick={() => setPkgId(c.id)}
-                          className={`relative rounded-2xl border-2 p-4 text-center transition ${active ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-500/10" : "border-slate-200 hover:border-emerald-300 dark:border-white/10"}`}>
-                          {active && <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">✓</span>}
-                          <div className="text-sm font-bold">{c.duration}</div>
-                          <div className="mt-1 text-xl font-extrabold">৳{c.bdt.toLocaleString()}</div>
-                          <div className="text-xs text-slate-500">${c.usd}</div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="mt-5 rounded-2xl bg-slate-50 p-4 dark:bg-white/5">
-                    <div className="flex items-center gap-2 font-extrabold">Basket <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">{wqty} item</span></div>
-                    <div className="mt-3 flex items-start justify-between gap-3 rounded-xl bg-white p-3 dark:bg-neutral-800">
-                      <div>
-                        <div className="font-bold">{family} Package</div>
-                        <div className="text-xs text-slate-500">United States / {state} · {protocol} · {auth === "userpass" ? "Username & Password" : "IP Whitelist"} · {sel.duration} · ×{wqty}</div>
+                <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
+                  <div>
+                    <h3 className="text-lg font-extrabold">Select Duration</h3>
+                    <div className="mt-3 space-y-3">
+                      {famPkgs.map((c) => {
+                        const active = sel.id === c.id;
+                        return (
+                          <button key={c.id} onClick={() => setPkgId(c.id)}
+                            className={`flex w-full items-center justify-between gap-3 rounded-xl border p-4 text-left transition ${active ? "border-2 border-emerald-600 bg-emerald-50 dark:bg-emerald-500/10" : "border-slate-200 hover:border-emerald-300 dark:border-white/10"}`}>
+                            <div>
+                              <div className="font-extrabold">{active ? "✓ " : ""}{c.duration}</div>
+                              <div className="text-xs text-slate-400">Instant auto-delivery</div>
+                            </div>
+                            <div className="text-right">
+                              <div className="text-lg font-extrabold">৳{c.bdt.toLocaleString()}</div>
+                              <div className="text-xs text-slate-400">${c.usd}</div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-4 rounded-xl border border-slate-200 p-4 dark:border-white/10">
+                      <div className="font-extrabold">🏷️ Have a coupon?</div>
+                      <div className="mt-2 flex gap-2">
+                        <input placeholder="ENTER COUPON CODE" className="h-12 flex-1 rounded-lg border border-slate-300 px-3 uppercase outline-none dark:border-white/15 dark:bg-neutral-800" />
+                        <button className="rounded-lg bg-slate-100 px-5 font-extrabold text-slate-500 dark:bg-white/10" onClick={() => alert("Coupon ekhon nai — price-i final")}>Apply</button>
                       </div>
-                      <div className="font-extrabold">৳{(sel.bdt * wqty).toLocaleString()}</div>
                     </div>
-                    <div className="mt-3 space-y-1.5 text-sm">
-                      <div className="flex justify-between"><span className="text-slate-500">Subtotal</span><span className="font-bold">${(sel.usd * wqty).toFixed(2)}</span></div>
-                      <div className="flex justify-between"><span className="text-slate-500">Discount</span><span className="font-bold">-$0.00</span></div>
-                      <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-extrabold dark:border-white/10"><span>Total</span><span>৳{(sel.bdt * wqty).toLocaleString()} · ${(sel.usd * wqty).toFixed(2)}</span></div>
-                    </div>
-                    <p className="mt-2 text-xs text-slate-500">Crypto payment (USDT/BTC shoho 300+ coin) — payment confirm holei proxy auto-delivery My Order page-e.</p>
                   </div>
-                </>
+                  <div>
+                    <div className="rounded-xl border border-slate-200 p-4 dark:border-white/10">
+                      <div className="font-extrabold">✨ Your Configuration</div>
+                      <div className="mt-3 grid grid-cols-2 gap-2.5">
+                        {[["Type", family], ["Protocol", protocol], ["Location", state], ["Country", "United States"], ["IP Change", "Free, anytime"], ["Auth", auth === "userpass" ? "Password" : "IP Whitelist"]].map(([k, v]) => (
+                          <div key={k} className="rounded-[10px] bg-slate-50 p-3 dark:bg-white/5">
+                            <div className="text-[11px] text-slate-400">{k}</div><div className="text-sm font-extrabold">{v}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="mt-4 rounded-xl border border-slate-200 p-4 dark:border-white/10">
+                      <div className="text-sm text-slate-400">Direct purchase</div>
+                      <div className="mt-1 flex items-start justify-between gap-3">
+                        <div><div className="text-xl font-extrabold">{family} Proxy</div><div className="text-sm text-slate-500">🕐 {sel.duration} · ×{wqty}</div></div>
+                        <div className="text-2xl font-extrabold">৳{(sel.bdt * wqty).toLocaleString()}</div>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between gap-3">
+                        <span className="text-sm font-bold">Quantity</span>
+                        <select value={wqty} onChange={(e) => setWqty(Number(e.target.value))} className="h-11 rounded-lg border border-slate-300 px-3 font-bold dark:border-white/15 dark:bg-neutral-800">
+                          {[1,2,3,4,5,10].map((n) => <option key={n} value={n}>{n}</option>)}
+                        </select>
+                      </div>
+                      <p className="mt-2 text-xs text-slate-400">Crypto payment — confirm holei proxy auto-delivery My Order page-e.</p>
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
-            <div className="flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-4 dark:border-white/10">
-              <button onClick={() => step > 1 ? setStep(step - 1) : setWizard(false)}
-                className="rounded-full border border-slate-300 px-6 py-2.5 font-extrabold dark:border-white/20">Back</button>
-              {step < 3 ? (
-                <button onClick={() => setStep(step + 1)} className="rounded-full bg-emerald-700 px-7 py-2.5 font-extrabold text-white hover:bg-emerald-800">
-                  {step === 1 ? "Configure →" : "Select Plan →"}
-                </button>
-              ) : (
-                <button onClick={() => pay(sel.usd * wqty, `${sel.family} Mobile IP ${sel.duration} ${state} x${wqty} [pkg:${sel.id}]`)}
-                  className="rounded-full bg-emerald-700 px-7 py-2.5 font-extrabold text-white hover:bg-emerald-800">
-                  🔒 Activate Proxy — ${(sel.usd * wqty).toFixed(2)}
-                </button>
-              )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-5 py-4 dark:border-white/10 sm:px-8">
+              <div className="font-semibold text-slate-600 dark:text-slate-300">
+                {step === 3 ? <>Total <span className="ml-2 text-lg font-extrabold text-slate-900 dark:text-white">৳{(sel.bdt * wqty).toLocaleString()} · ${(sel.usd * wqty).toFixed(2)}</span></> : <>⚡ Selected: {family}</>}
+              </div>
+              <div className="flex gap-2.5">
+                {step > 1 && <button onClick={() => setStep(step - 1)} className="h-[52px] rounded-lg border border-slate-300 px-6 font-extrabold dark:border-white/20">‹ Back</button>}
+                <button onClick={() => setWizard(false)} className="h-[52px] rounded-lg border border-slate-300 px-6 font-extrabold dark:border-white/20">Cancel</button>
+                {step < 3 ? (
+                  <button onClick={() => setStep(step + 1)} className="h-[52px] rounded-lg bg-emerald-700 px-7 font-extrabold text-white hover:bg-emerald-800">{step === 1 ? "Configure ›" : "Select Plan ›"}</button>
+                ) : (
+                  <button onClick={() => pay(sel.usd * wqty, `${sel.family} Mobile IP ${sel.duration} ${state} x${wqty} [pkg:${sel.id}]`)} className="h-[52px] rounded-lg bg-emerald-700 px-7 font-extrabold text-white hover:bg-emerald-800">⚡ Activate {wqty} proxy - ${(sel.usd * wqty).toFixed(2)}</button>
+                )}
+              </div>
             </div>
           </div>
         </div>
