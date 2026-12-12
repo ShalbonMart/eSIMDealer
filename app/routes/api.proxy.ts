@@ -66,7 +66,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     periodId: body.periodId,
     quantity,
     customTargetName: "general",
-    ...(type === "mobile" ? { mobileServiceType: "dedicated", rotationId: 0 } : {}),
+    ...(type === "mobile" ? { mobileServiceType: "shared", rotationId: 5, ...(body.countryId === "USA" ? { operatorId: "t_mobile_usa" } : {}) } : {}),
   });
   const total = typeof data?.total === "number" ? data.total : null;
   if (total === null) return Response.json({ error: "price unavailable" }, { status: 502 });
