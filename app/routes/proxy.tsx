@@ -8,7 +8,7 @@ import { Button, Card, Chip, Input } from "@heroui/react";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Buy USA Proxy — Mobile, ISP, IPv4, IPv6 — eSIMDealer.net" },
+    { title: "Mega Bump Proxy — USA Mobile IP for Mega Bump — eSIMDealer.net" },
     { property: "og:url", content: "https://esimdealer.net/proxy" },
     { tagName: "link", rel: "canonical", href: "https://esimdealer.net/proxy" },
   ];
@@ -99,11 +99,11 @@ export default function ProxyPage() {
               {bn ? "আসল USA মোবাইল নেটওয়ার্ক" : "Real USA Mobile Network"}
             </Chip>
             <h1 className="mt-4 text-4xl font-extrabold leading-[1.05] sm:text-5xl">
-              Buy <span className="text-green-400">USA</span> Proxy
+              <span className="text-green-400">Mega Bump</span> Proxy
             </h1>
             <p className="mt-3 text-slate-300">
-              {bn ? "T-Mobile / AT&T / Verizon 4G-5G IP। Payment-এর সাথে সাথে auto-delivery, IP ও state change ফ্রি।"
-                  : "T-Mobile / AT&T / Verizon 4G-5G IP. Instant auto-delivery, free IP & state change."}
+              {bn ? "Mega Bump-এর জন্য আসল USA মোবাইল IP — T-Mobile / AT&T / Verizon 4G-5G। Payment-এর সাথে সাথে auto-delivery, IP ও state change ফ্রি।"
+                  : "Real USA mobile IP built for Mega Bump — T-Mobile / AT&T / Verizon 4G-5G. Instant auto-delivery, free IP & state change."}
             </p>
             <ul className="mt-5 space-y-2 text-sm font-semibold">
               {[
@@ -142,6 +142,40 @@ export default function ProxyPage() {
             <div className="text-xs text-default-500">{b}</div>
           </div>
         ))}
+      </section>
+
+      <section className="mt-12">
+        <h2 className="text-2xl font-extrabold">{bn ? "Mega Bump Proxy Plan" : "Mega Bump Proxy Plans"}</h2>
+        <p className="mt-1 text-sm text-default-500">{bn ? "Plan বেছে নিলেই popup-এ configure করে কিনতে পারবেন।" : "Pick a plan — configure and buy in the popup."}</p>
+        <div className="mt-5 grid gap-5 md:grid-cols-2">
+          {FAMILIES.map((f) => {
+            const pkgs = catalog.filter((c) => c.family === f);
+            const min = pkgs.reduce((a, c) => c.usd < a.usd ? c : a, pkgs[0]);
+            const accent = f === "Golden" ? "bg-amber-400" : f === "Turbo" ? "bg-slate-800" : f === "Nitro" ? "bg-emerald-500" : f === "Silver" ? "bg-slate-300" : f === "Injection" ? "bg-pink-500" : "bg-violet-500";
+            return (
+              <div key={f} className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-5 shadow-sm transition hover:border-emerald-300 hover:shadow-lg dark:border-white/10 dark:bg-white/5">
+                <span className={`absolute inset-x-0 top-0 h-1 ${accent}`} />
+                <div className="flex items-center gap-3">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-[10px] border border-slate-200 bg-white text-xl dark:border-white/10 dark:bg-neutral-800">🌐</span>
+                  <span className="text-xl font-extrabold">{f} Package</span>
+                  <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-500 dark:border-white/10 dark:bg-neutral-800">{pkgs.length} plans</span>
+                </div>
+                <div className="mt-3 text-sm font-semibold text-slate-600 dark:text-slate-300">{FAM[f].tag[bn ? 1 : 0]}</div>
+                <div className="text-slate-500">{FAM[f].desc[bn ? 1 : 0]}</div>
+                <div className="mt-3 font-extrabold">Starting from ৳{min.bdt.toLocaleString()} <span className="font-semibold text-slate-400">/ {min.duration}</span></div>
+                <div className="mt-3">
+                  {["Mega Bump Ready", "HTTP + SOCKS5", "IP Rotation"].map((chip) => (
+                    <span key={chip} className="mb-2 mr-2 inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-1.5 text-sm text-slate-600 dark:bg-white/10 dark:text-slate-300">✓ {chip}</span>
+                  ))}
+                </div>
+                <button onClick={() => { setFamily(f); setPkgId(""); setStep(1); setWizard(true); }}
+                  className="mt-2 h-12 w-full rounded-lg bg-emerald-700 font-extrabold text-white transition hover:bg-emerald-800">
+                  {bn ? "এখনই কিনুন" : "Buy Now"} ›
+                </button>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       <section className="mt-12 overflow-hidden rounded-[2rem] bg-[#020b1f] p-6 text-white shadow-2xl ring-1 ring-cyan-400/30 sm:p-8">
