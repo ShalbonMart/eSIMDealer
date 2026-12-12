@@ -32,6 +32,9 @@ export default function ProxyPage() {
   const [price, setPrice] = React.useState<{ usd: number; bdt: number } | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [family, setFamily] = React.useState("Silver");
+  const [selPkg, setSelPkg] = React.useState<string>("");
+  const [selState, setSelState] = React.useState("Florida");
+  const states = ["Florida","California","New York","Texas","Illinois","Georgia","Arizona","Nevada","New Jersey","Washington","Colorado","Massachusetts","Pennsylvania"];
   const families = ["Silver","Golden","Nitro","Turbo","Injection","Turbo Injection"];
   const famDesc: Record<string,[string,string]> = {
     Silver:["Budget mobile IP, weekly/monthly","সাশ্রয়ী মোবাইল IP, সাপ্তাহিক/মাসিক"],
@@ -173,6 +176,54 @@ export default function ProxyPage() {
             </button>
           </div>
         ))}
+      </div>
+
+      <div className="mb-8 overflow-hidden rounded-3xl bg-[#020b1f] p-5 text-white shadow-2xl ring-1 ring-cyan-400/30 sm:p-6">
+        <h2 className="text-xl font-extrabold">{bn?"IP কিনুন — ৩ ধাপে":"Buy IP — in 3 steps"}</h2>
+        <div className="mt-4 grid gap-5 lg:grid-cols-3">
+          <div>
+            <div className="mb-2 text-xs font-bold uppercase tracking-wide text-cyan-300">1. {bn?"Plan বেছে নিন":"Pick plan"}</div>
+            <div className="flex flex-wrap gap-2">
+              {families.map((f)=>(
+                <button key={f} onClick={()=>{setFamily(f);setSelPkg("");}}
+                  className={`rounded-full px-3.5 py-2 text-sm font-bold transition ${family===f?"bg-green-500 text-white":"bg-white/10 hover:bg-white/20"}`}>{f}</button>
+              ))}
+            </div>
+            <div className="mb-2 mt-5 text-xs font-bold uppercase tracking-wide text-cyan-300">2. {bn?"মেয়াদ":"Duration"}</div>
+            <div className="flex flex-wrap gap-2">
+              {catalog.filter((c)=>c.family===family).map((c)=>(
+                <button key={c.id} onClick={()=>setSelPkg(c.id)}
+                  className={`rounded-full px-3.5 py-2 text-sm font-bold transition ${(selPkg||catalog.find((x)=>x.family===family)?.id)===c.id?"bg-cyan-500 text-white":"bg-white/10 hover:bg-white/20"}`}>{c.duration}</button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <div className="mb-2 text-xs font-bold uppercase tracking-wide text-cyan-300">3. {bn?"State বেছে নিন":"Pick state"}</div>
+            <div className="flex flex-wrap gap-2">
+              {states.map((st)=>(
+                <button key={st} onClick={()=>setSelState(st)}
+                  className={`rounded-full px-3 py-1.5 text-sm font-semibold transition ${selState===st?"bg-green-500 text-white":"bg-white/10 hover:bg-white/20"}`}>{st}</button>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-slate-400">{bn?"Delivery-r পর My Order page থেকে state change ফ্রি।":"Free state change after delivery from My Order page."}</p>
+          </div>
+          <div className="rounded-2xl bg-white/5 p-4 ring-1 ring-white/15">
+            {(()=>{ const c=catalog.find((x)=>x.id===selPkg) ?? catalog.find((x)=>x.family===family); if(!c) return null; return (<>
+              <div className="text-sm text-slate-300">{c.family} · {c.duration} · {selState}</div>
+              <div className="mt-2 text-4xl font-extrabold text-green-400">৳{c.bdt.toLocaleString()}</div>
+              <div className="text-sm text-slate-300">≈ ${c.usd} · {bn?"সাথে সাথে delivery":"instant delivery"}</div>
+              <button className="mt-4 w-full rounded-full bg-gradient-to-r from-green-500 to-emerald-500 px-5 py-3 font-extrabold text-white transition hover:brightness-110"
+                onClick={async()=>{
+                  const r=await fetch("/api/pay",{method:"POST",headers:{"Content-Type":"application/json"},
+                    body:JSON.stringify({amountUSD:c.usd,description:`${c.family} Mobile IP ${c.duration} ${selState} [pkg:${c.id}]`})});
+                  const d=await r.json().catch(()=>({}));
+                  if(d.invoiceUrl) window.location.href=d.invoiceUrl; else alert(d.error??"Crypto unavailable right now");
+                }}>
+                {bn?"ক্রিপ্টো দিয়ে কিনুন":"Buy with Crypto"} →
+              </button>
+            </>); })()}
+          </div>
+        </div>
       </div>
 
       <div className="mb-8" id="mobile-packages">
