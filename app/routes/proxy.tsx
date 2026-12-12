@@ -120,7 +120,29 @@ export default function ProxyPage() {
         </div>
       </div>
 
-      <div className="mb-8">
+      <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          {id:"isp",icon:"🏠",en:"ISP Proxy",bn:"ISP প্রক্সি",dEn:"Real Residential ISP IP",dBn:"আসল Residential ISP IP",color:"border-blue-400/50 text-blue-500"},
+          {id:"ipv4",icon:"🗄️",en:"IPv4 Proxy",bn:"IPv4 প্রক্সি",dEn:"Fast Datacenter IPv4",dBn:"দ্রুত Datacenter IPv4",color:"border-green-400/50 text-green-500"},
+          {id:"mobile",icon:"📡",en:"Mobile Proxy",bn:"মোবাইল প্রক্সি",dEn:"Real Mobile Carrier IP",dBn:"আসল মোবাইল ক্যারিয়ার IP",color:"border-violet-400/50 text-violet-500"},
+          {id:"ipv6",icon:"💠",en:"IPv6 Proxy",bn:"IPv6 প্রক্সি",dEn:"Budget IPv6 Proxy",dBn:"সাশ্রয়ী IPv6 প্রক্সি",color:"border-cyan-400/50 text-cyan-500"},
+        ].map((c)=>(
+          <div key={c.id} className={`rounded-3xl border bg-[#04122e] p-5 text-white shadow-lg ${c.color}`}>
+            <div className="text-4xl">{c.icon}</div>
+            <div className="mt-3 text-lg font-extrabold text-white">{bn?c.bn:c.en}</div>
+            <div className="mt-1 text-sm text-slate-300">{bn?c.dBn:c.dEn}</div>
+            <button className={`mt-4 rounded-full border px-4 py-1.5 text-sm font-bold transition hover:bg-white/10 ${c.color}`}
+              onClick={()=>{
+                if(c.id==="mobile"){document.getElementById("mobile-packages")?.scrollIntoView({behavior:"smooth"});}
+                else{setType(c.id);document.getElementById("order-proxy")?.scrollIntoView({behavior:"smooth"});}
+              }}>
+              Shop Now →
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="mb-8" id="mobile-packages">
         <h2 className="mb-1 text-xl font-bold">{bn ? "মোবাইল IP প্যাকেজ (সবগুলো)" : "Mobile IP Packages (All)"}</h2>
         <p className="mb-4 text-sm text-default-500">{bn ? "Payment-এর সাথে সাথে auto-delivery · IP/State change ফ্রি · HTTP + SOCKS5" : "Instant auto-delivery after payment · Free IP/state change · HTTP + SOCKS5"}</p>
         <div className="mb-4 flex flex-wrap gap-2">
@@ -155,7 +177,7 @@ export default function ProxyPage() {
         </div>
       </div>
 
-      <h2 className="mb-4 text-xl font-bold">{bn ? "ISP / IPv4 / IPv6 প্রক্সি" : "ISP / IPv4 / IPv6 Proxy"}</h2>
+      <h2 id="order-proxy" className="mb-4 scroll-mt-24 text-xl font-bold">{bn ? "ISP / IPv4 / IPv6 প্রক্সি" : "ISP / IPv4 / IPv6 Proxy"}</h2>
       <div className="grid grid-cols-2 gap-3">
         {TYPES.map((t) => (
           <button key={t.id} onClick={() => setType(t.id)}
