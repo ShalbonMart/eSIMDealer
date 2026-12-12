@@ -499,8 +499,11 @@ export function TempMailApp({
     void fetchList(address);
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") void fetchList(address, true);
-    }, 5000);
-    return () => clearInterval(timer);
+    }, 2500);
+    const onWake = () => { if (document.visibilityState === "visible") void fetchList(address, true); };
+    document.addEventListener("visibilitychange", onWake);
+    window.addEventListener("focus", onWake);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onWake); window.removeEventListener("focus", onWake); };
   }, [address, fetchList]);
 
   /* When a logged-in user lands on / generates / changes to an
