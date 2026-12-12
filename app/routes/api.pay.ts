@@ -12,6 +12,7 @@ async function ensureTable(db: D1Database) {
   await db.prepare(
     "CREATE TABLE IF NOT EXISTS crypto_orders (order_id TEXT PRIMARY KEY, amount_usd REAL, description TEXT, status TEXT, payment_id TEXT, created_at INTEGER, updated_at INTEGER)",
   ).run();
+  await db.prepare("ALTER TABLE crypto_orders ADD COLUMN email TEXT").run().catch(() => {});
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -52,7 +53,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     return Response.json({ ok: true });
   }
 
-  const body = (await request.json().catch(() => ({}))) as { amountUSD?: number; description?: string };
+  const body = (await request.json().catch(() => ({}))) as { amountUSD?: number; description?: string; email?: string };
   const amount = Number(body.amountUSD);
   if (!env.NOWPAYMENTS_API_KEY || !amount || amount <= 0 || amount > 10000) {
     return Response.json({ error: "bad request" }, { status: 400 });
@@ -79,8 +80,8 @@ export async function action({ request, context }: Route.ActionArgs) {
   if (env.DB) {
     await ensureTable(env.DB);
     await env.DB.prepare(
-      "INSERT INTO crypto_orders (order_id, amount_usd, description, status, created_at, updated_at) VALUES (?,?,?,?,?,?)",
-    ).bind(orderId, amount, description, "waiting", Date.now(), Date.now()).run();
+      "INSERT INTO crypto_orders (order_id, amount_usd, description, status, created_at, updated_at, email) VALUES (?,?,?,?,?,?,?)",
+    ).bind(orderId, amount, description, "waiting", Date.now(), Date.now(), String(body.email ?? "").slice(0,120)).run();
   }
   return Response.json({ invoiceUrl: data.invoice_url, orderId });
 }

@@ -2,7 +2,7 @@ import * as React from "react";
 import type { Route } from "./+types/order";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "My Proxy — eSIMDealer.net" }, { name: "robots", content: "noindex" }];
+  return [{ title: "My Order — eSIMDealer.net" }, { name: "robots", content: "noindex" }];
 }
 
 export default function OrderPage() {
@@ -35,9 +35,9 @@ export default function OrderPage() {
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-8">
-      <h1 className="mb-1 text-2xl font-bold">My Proxy</h1>
+      <h1 className="mb-1 text-2xl font-bold">My Order</h1>
       <p className="mb-6 text-sm text-default-500">
-        এই পেজের লিঙ্কটা সেভ করে রাখুন — IP change, state change সব এখান থেকে।
+        এই পেজের লিঙ্কটা সেভ করে রাখুন — delivery (eSIM QR / IP details) এখানেই পাবেন।
       </p>
       {!order && <p className="text-sm text-default-500">Loading…</p>}
       {order && (
@@ -46,13 +46,13 @@ export default function OrderPage() {
           <div className="mt-1 text-xs text-default-500">Status: {order.status}</div>
           {!delivered && (
             <p className="mt-4 text-sm text-amber-600">
-              Payment confirm হলেই IP auto-delivery হবে, এই পেজেই দেখাবে। একটু অপেক্ষা করুন…
+              Payment confirm হলে delivery এই পেজেই দেখাবে। Proxy auto-delivery হয়, eSIM আমরা পাঠিয়ে দিলেই এখানে আসবে।
             </p>
           )}
           {delivered && (
             <>
               <pre className="mt-4 whitespace-pre-wrap break-all rounded-xl bg-default-100 p-4 text-xs">
-                {JSON.stringify(proxy ?? JSON.parse(order.delivery), null, 2)}
+                {proxy ? JSON.stringify(proxy, null, 2) : (() => { try { return JSON.stringify(JSON.parse(order.delivery), null, 2); } catch { return order.delivery; } })()}
               </pre>
               <p className="mt-2 text-xs text-default-500">
                 HTTP port আর SOCKS5 port দুটোই উপরে আছে — যেটা লাগবে সেটা ব্যবহার করুন।

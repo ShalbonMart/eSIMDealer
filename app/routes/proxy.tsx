@@ -74,12 +74,25 @@ export default function ProxyPage() {
   const selectCls = "w-full rounded-xl border border-default-200 bg-content1 px-3 py-2.5 text-sm outline-none focus:border-primary";
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8">
+    <main className="mx-auto w-full max-w-5xl px-4 py-8">
       <div className="mb-6 text-center">
         <h1 className="text-2xl font-bold sm:text-3xl">{bn ? "প্রক্সি কিনুন" : "Buy Proxy"}</h1>
         <p className="mt-2 text-sm text-default-500">
           {bn ? "USA ISP, IPv4 ও মোবাইল প্রক্সি — পেমেন্টের পর সাথে সাথে ডেলিভারি" : "USA ISP, IPv4 & Mobile proxies — instant delivery after payment"}
         </p>
+      </div>
+
+      <div className="mb-8 overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 p-6 text-white shadow-xl sm:p-8">
+        <div className="text-2xl font-extrabold sm:text-4xl">{bn ? "আসল USA মোবাইল IP" : "Real USA Mobile IP"}</div>
+        <p className="mt-2 max-w-xl text-sm text-white/85 sm:text-base">
+          {bn ? "T-Mobile / AT&T / Verizon 4G-5G IP · Payment-এর সাথে সাথে auto-delivery · IP ও State change ফ্রি · HTTP + SOCKS5"
+              : "T-Mobile / AT&T / Verizon 4G-5G IP · Instant auto-delivery · Free IP & state change · HTTP + SOCKS5"}
+        </p>
+        <div className="mt-5 grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
+          {[[bn?"সাথে সাথে":"Instant",bn?"ডেলিভারি":"Delivery"],["15GB",bn?"প্রতিদিন":"per day"],[bn?"ফ্রি":"Free",bn?"State change":"State change"],["24/7",bn?"সাপোর্ট":"Support"]].map(([a,b])=>(
+            <div key={a} className="rounded-2xl bg-white/15 p-3 backdrop-blur"><div className="font-extrabold">{a}</div><div className="text-xs text-white/80">{b}</div></div>
+          ))}
+        </div>
       </div>
 
       <div className="mb-8">
@@ -107,15 +120,10 @@ export default function ProxyPage() {
                       body: JSON.stringify({ amountUSD: c.usd, description: `${c.family} Mobile IP ${c.duration} [pkg:${c.id}]` }) });
                     const d = await r.json().catch(()=>({}));
                     if (d.invoiceUrl) window.location.href = d.invoiceUrl;
-                    else alert(d.error ?? "Crypto unavailable, use WhatsApp");
+                    else alert(d.error ?? "Crypto unavailable right now");
                   }}>
                   {bn ? "ক্রিপ্টোতে কিনুন" : "Buy with Crypto"}
                 </button>
-                <a className="rounded-xl bg-[#25D366] px-3 py-2 text-center text-sm font-semibold text-white hover:opacity-90"
-                  target="_blank" rel="noreferrer"
-                  href={`https://wa.me/8801337407497?text=${encodeURIComponent(`Hello! I want ${c.family} Mobile IP ${c.duration} - ৳${c.bdt}`)}`}>
-                  WhatsApp
-                </a>
               </div>
             </div>
           ))}
@@ -166,10 +174,6 @@ export default function ProxyPage() {
           </div>
           {price && !loading && <div className="text-sm text-default-500">≈ ${price.usd.toFixed(2)} USD</div>}
         </div>
-        <a href={`https://wa.me/8801337407497?text=${orderText}`} target="_blank" rel="noreferrer"
-          className="w-full rounded-xl bg-[#25D366] px-6 py-3 text-center font-semibold text-white transition hover:opacity-90 sm:w-auto">
-          {bn ? "WhatsApp-এ অর্ডার করুন" : "Order on WhatsApp"}
-        </a>
         <button disabled={!price}
           onClick={async () => {
             if (!price) return;
@@ -177,7 +181,7 @@ export default function ProxyPage() {
               body: JSON.stringify({ amountUSD: price.usd, description: `Proxy ${typeName} ${countryName} ${periodName} x${qty}` }) });
             const d = await r.json().catch(() => ({}));
             if (d.invoiceUrl) window.location.href = d.invoiceUrl;
-            else alert(d.error ?? "Crypto payment unavailable right now. Please use WhatsApp.");
+            else alert(d.error ?? "Crypto payment unavailable right now.");
           }}
           className="w-full rounded-xl bg-[#f59e0b] px-6 py-3 text-center font-semibold text-white transition hover:opacity-90 disabled:opacity-50 sm:w-auto">
           {bn ? "ক্রিপ্টো দিয়ে পেমেন্ট (USDT/BTC)" : "Pay with Crypto (USDT/BTC)"}
@@ -186,6 +190,30 @@ export default function ProxyPage() {
           <span className="inline-flex items-center gap-1"><Zap className="h-3.5 w-3.5" />{bn ? "সাথে সাথে ডেলিভারি" : "Instant delivery"}</span>
           <span className="inline-flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" />{bn ? "HTTP / SOCKS5 সাপোর্ট" : "HTTP / SOCKS5 supported"}</span>
         </div>
+      </div>
+      <div className="mt-10 grid gap-4 sm:grid-cols-3">
+        {[
+          [bn?"১. প্যাকেজ বেছে নিন":"1. Choose a package", bn?"Silver, Golden, Nitro — মেয়াদ অনুযায়ী বেছে Crypto দিয়ে pay করুন।":"Pick Silver, Golden or Nitro and pay with Crypto."],
+          [bn?"২. সাথে সাথে IP পাবেন":"2. Get IP instantly", bn?"Payment confirm হলেই My Proxy পেজে IP:Port, User, Pass দেখাবে।":"After payment, IP:Port, user & pass appear on your My Proxy page."],
+          [bn?"৩. IP/State change করুন":"3. Change IP/State", bn?"My Proxy পেজ থেকে যেকোনো সময় ফ্রি IP ও state change করুন।":"Change IP and state free anytime from My Proxy page."],
+        ].map(([t,d])=>(
+          <div key={t} className="rounded-2xl border border-default-200 bg-content1 p-5">
+            <div className="font-bold">{t}</div><p className="mt-1 text-sm text-default-500">{d}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-8 rounded-2xl border border-default-200 bg-content1 p-5">
+        <h2 className="mb-3 text-lg font-bold">{bn?"সাধারণ প্রশ্ন":"FAQ"}</h2>
+        {[
+          [bn?"কোন carrier-এর IP?":"Which carriers?", bn?"T-Mobile, AT&T, Verizon — আসল মোবাইল নেটওয়ার্ক।":"T-Mobile, AT&T, Verizon — real mobile networks."],
+          [bn?"HTTP নাকি SOCKS5?":"HTTP or SOCKS5?", bn?"দুটোই পাবেন, আলাদা port দেওয়া থাকে।":"Both included, separate ports."],
+          [bn?"State change করা যাবে?":"Can I change state?", bn?"হ্যাঁ, My Proxy পেজ থেকে ফ্রি।":"Yes, free from My Proxy page."],
+          [bn?"Renew করা যাবে?":"Can I renew?", bn?"হ্যাঁ, মেয়াদ শেষের আগে renew করলে একই IP থাকবে।":"Yes, renew before expiry to keep the same IP."],
+        ].map(([q,a])=>(
+          <div key={q} className="border-t border-default-100 py-3 first:border-0">
+            <div className="font-semibold">{q}</div><p className="text-sm text-default-500">{a}</p>
+          </div>
+        ))}
       </div>
     </main>
   );

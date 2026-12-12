@@ -139,10 +139,10 @@ export default function CheckoutPage() {
         <button
           onClick={async () => {
             const r = await fetch("/api/pay", { method: "POST", headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ amountUSD: Math.round((product.price / 120) * 100) / 100, description: `${product.name} - ${order.whatsapp ?? ""}` }) });
+              body: JSON.stringify({ amountUSD: Math.round((product.price / 120) * 100) / 100, description: `${product.name} - ${order.whatsapp ?? ""} ${order.email ?? ""}`, email: order.email ?? "" }) });
             const d = await r.json().catch(() => ({}));
             if (d.invoiceUrl) window.location.href = d.invoiceUrl;
-            else alert(d.error ?? "Crypto payment unavailable right now. Please use WhatsApp.");
+            else alert(d.error ?? "Crypto payment unavailable right now.");
           }}
           className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#f59e0b] to-[#d97706] text-base font-bold text-white shadow-lg shadow-amber-500/30 transition hover:brightness-105 active:scale-[0.99]"
         >
