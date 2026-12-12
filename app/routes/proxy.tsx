@@ -82,16 +82,41 @@ export default function ProxyPage() {
         </p>
       </div>
 
-      <div className="mb-8 overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 p-6 text-white shadow-xl sm:p-8">
-        <div className="text-2xl font-extrabold sm:text-4xl">{bn ? "আসল USA মোবাইল IP" : "Real USA Mobile IP"}</div>
-        <p className="mt-2 max-w-xl text-sm text-white/85 sm:text-base">
-          {bn ? "T-Mobile / AT&T / Verizon 4G-5G IP · Payment-এর সাথে সাথে auto-delivery · IP ও State change ফ্রি · HTTP + SOCKS5"
-              : "T-Mobile / AT&T / Verizon 4G-5G IP · Instant auto-delivery · Free IP & state change · HTTP + SOCKS5"}
-        </p>
-        <div className="mt-5 grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
-          {[[bn?"সাথে সাথে":"Instant",bn?"ডেলিভারি":"Delivery"],["15GB",bn?"প্রতিদিন":"per day"],[bn?"ফ্রি":"Free",bn?"State change":"State change"],["24/7",bn?"সাপোর্ট":"Support"]].map(([a,b])=>(
-            <div key={a} className="rounded-2xl bg-white/15 p-3 backdrop-blur"><div className="font-extrabold">{a}</div><div className="text-xs text-white/80">{b}</div></div>
-          ))}
+      <div className="relative mb-8 overflow-hidden rounded-3xl bg-[#020b1f] p-6 text-white shadow-2xl ring-1 ring-cyan-400/30 sm:p-8">
+        <div className="pointer-events-none absolute -right-10 -top-10 h-64 w-64 rounded-full bg-blue-600/30 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-0 right-24 h-40 w-40 rounded-full bg-green-500/20 blur-3xl" />
+        <div className="relative grid items-center gap-6 lg:grid-cols-[1.2fr_1fr]">
+          <div>
+            <div className="text-4xl font-extrabold leading-tight sm:text-5xl">Buy <span className="text-green-400">USA</span> Proxy</div>
+            <p className="mt-3 text-base text-slate-200 sm:text-lg">
+              USA ISP, IPv4 &amp; Mobile proxies —<br />
+              <span className="text-cyan-300">instant delivery after payment.</span>
+            </p>
+            <div className="mt-5 flex flex-wrap gap-5 text-sm font-semibold">
+              <span className="inline-flex items-center gap-2"><Zap className="h-5 w-5 text-green-400" />{bn?"সাথে সাথে ডেলিভারি":"Instant Delivery"}</span>
+              <span className="inline-flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-green-400" />{bn?"নিরাপদ পেমেন্ট":"Secure Payment"}</span>
+              <span className="inline-flex items-center gap-2"><Globe className="h-5 w-5 text-green-400" />24/7 Support</span>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {catalog.filter((c)=>c.family==="Silver").map((c)=>(
+              <div key={c.id} className="relative rounded-2xl bg-white/5 p-4 text-center ring-1 ring-cyan-300/40 backdrop-blur">
+                {c.duration==="7 Days" && <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-green-500 px-3 py-0.5 text-xs font-bold">Most Popular</div>}
+                <div className="mt-1 font-bold">Silver {c.duration}</div>
+                <div className="mt-2 text-3xl font-extrabold text-green-400">৳{c.bdt.toLocaleString()}</div>
+                <div className="text-sm text-slate-300">≈ ${c.usd}</div>
+                <button className="mt-3 w-full rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-sm font-bold hover:brightness-110"
+                  onClick={async()=>{
+                    const r=await fetch("/api/pay",{method:"POST",headers:{"Content-Type":"application/json"},
+                      body:JSON.stringify({amountUSD:c.usd,description:`Silver Mobile IP ${c.duration} [pkg:${c.id}]`})});
+                    const d=await r.json().catch(()=>({}));
+                    if(d.invoiceUrl) window.location.href=d.invoiceUrl; else alert(d.error??"Crypto unavailable right now");
+                  }}>
+                  {bn?"ক্রিপ্টোতে কিনুন":"Buy with Crypto"}
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
