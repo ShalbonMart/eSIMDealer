@@ -42,7 +42,9 @@ export async function action({ request, context }: Route.ActionArgs) {
       if (String(body.payment_status) === "finished") {
         const row = await env.DB.prepare("SELECT description FROM crypto_orders WHERE order_id=?")
           .bind(String(body.order_id ?? "")).first<{ description: string }>();
-        if (row?.description?.includes("Silver Mobile IP")) {
+        const pkg = row?.description?.match(/\[pkg:([0-9a-f-]{36})\]/)?.[1];
+        if (pkg) await autoDeliverSilver(env, String(body.order_id), pkg).catch(() => false);
+        else if (row?.description?.includes("Silver Mobile IP")) {
           await autoDeliverSilver(env, String(body.order_id)).catch(() => false);
         }
       }

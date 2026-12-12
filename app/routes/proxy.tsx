@@ -2,6 +2,7 @@ import { Globe, ShieldCheck, Zap } from "lucide-react";
 import * as React from "react";
 import type { Route } from "./+types/proxy";
 import { useLang } from "~/lib/i18n";
+import catalog from "~/lib/sp5-catalog.json";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -30,6 +31,16 @@ export default function ProxyPage() {
   const [qty, setQty] = React.useState(1);
   const [price, setPrice] = React.useState<{ usd: number; bdt: number } | null>(null);
   const [loading, setLoading] = React.useState(false);
+  const [family, setFamily] = React.useState("Silver");
+  const families = ["Silver","Golden","Nitro","Turbo","Injection","Turbo Injection"];
+  const famDesc: Record<string,[string,string]> = {
+    Silver:["Budget mobile IP, weekly/monthly","সাশ্রয়ী মোবাইল IP, সাপ্তাহিক/মাসিক"],
+    Golden:["Most popular, choose state, HTTP+SOCKS5","সবচেয়ে জনপ্রিয়, state বেছে নিন, HTTP+SOCKS5"],
+    Nitro:["Lowest price mobile IP","সবচেয়ে কম দামের মোবাইল IP"],
+    Turbo:["Fastest 5G mobile IP","সবচেয়ে দ্রুত 5G মোবাইল IP"],
+    Injection:["IP-auth, no password needed","IP-auth, পাসওয়ার্ড লাগে না"],
+    "Turbo Injection":["Fastest 5G, IP-auth","দ্রুত 5G, IP-auth"],
+  };
 
   React.useEffect(() => {
     setRef(null);
@@ -103,6 +114,47 @@ export default function ProxyPage() {
         </div>
       </div>
 
+      <div className="mb-8">
+        <h2 className="mb-1 text-xl font-bold">{bn ? "মোবাইল IP প্যাকেজ (সবগুলো)" : "Mobile IP Packages (All)"}</h2>
+        <p className="mb-4 text-sm text-default-500">{bn ? "Payment-এর সাথে সাথে auto-delivery · IP/State change ফ্রি · HTTP + SOCKS5" : "Instant auto-delivery after payment · Free IP/state change · HTTP + SOCKS5"}</p>
+        <div className="mb-4 flex flex-wrap gap-2">
+          {families.map((f) => (
+            <button key={f} onClick={() => setFamily(f)}
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${family===f ? "bg-primary text-white" : "bg-default-100 hover:bg-default-200"}`}>
+              {f}
+            </button>
+          ))}
+        </div>
+        <p className="mb-3 text-sm text-default-500">{bn ? famDesc[family][1] : famDesc[family][0]}</p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {catalog.filter((c) => c.family === family).map((c) => (
+            <div key={c.id} className="rounded-2xl border border-default-200 bg-content1 p-4 transition hover:border-primary hover:shadow-lg">
+              <div className="font-bold">{c.family} · {c.duration}</div>
+              <div className="mt-2 text-2xl font-bold">৳{c.bdt.toLocaleString()}</div>
+              <div className="text-xs text-default-500">≈ ${c.usd}</div>
+              <div className="mt-3 flex flex-col gap-2">
+                <button className="rounded-xl bg-[#f59e0b] px-3 py-2 text-sm font-semibold text-white hover:opacity-90"
+                  onClick={async () => {
+                    const r = await fetch("/api/pay", { method:"POST", headers:{"Content-Type":"application/json"},
+                      body: JSON.stringify({ amountUSD: c.usd, description: `${c.family} Mobile IP ${c.duration} [pkg:${c.id}]` }) });
+                    const d = await r.json().catch(()=>({}));
+                    if (d.invoiceUrl) window.location.href = d.invoiceUrl;
+                    else alert(d.error ?? "Crypto unavailable, use WhatsApp");
+                  }}>
+                  {bn ? "ক্রিপ্টোতে কিনুন" : "Buy with Crypto"}
+                </button>
+                <a className="rounded-xl bg-[#25D366] px-3 py-2 text-center text-sm font-semibold text-white hover:opacity-90"
+                  target="_blank" rel="noreferrer"
+                  href={`https://wa.me/8801337407497?text=${encodeURIComponent(`Hello! I want ${c.family} Mobile IP ${c.duration} - ৳${c.bdt}`)}`}>
+                  WhatsApp
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <h2 className="mb-4 text-xl font-bold">{bn ? "ISP / IPv4 / IPv6 প্রক্সি" : "ISP / IPv4 / IPv6 Proxy"}</h2>
       <div className="grid grid-cols-2 gap-3">
         {TYPES.map((t) => (
           <button key={t.id} onClick={() => setType(t.id)}
