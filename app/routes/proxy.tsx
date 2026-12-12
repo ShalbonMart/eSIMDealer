@@ -309,7 +309,7 @@ export default function ProxyPage() {
                         <div className="text-slate-500">{FAM[f].desc[bn ? 1 : 0]}</div>
                         <div className="mt-3 font-extrabold">Starting from ${min.usd} <span className="font-semibold text-slate-400">/ {min.duration}</span></div>
                         <div className="mt-3 space-y-2">
-                          {["Unlimited Bandwidth", "HTTP + SOCKS5", "IP Rotation", "Instant Delivery"].map((chip) => (
+                          {["Bandwidth by Plan", "HTTP + SOCKS5", "IP Rotation", "Instant Delivery"].map((chip) => (
                             <span key={chip} className="mr-2 inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-1.5 text-sm text-slate-600 dark:bg-white/10 dark:text-slate-300">✓ {chip}</span>
                           ))}
                         </div>
