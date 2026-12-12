@@ -16,6 +16,7 @@ export default [
   route("zip", "routes/zip.tsx"),
   route("proxy", "routes/proxy.tsx"),
   route("api/proxy", "routes/api.proxy.ts"),
+  route("api/pay", "routes/api.pay.ts"),
   route("manifest.webmanifest", "routes/manifest.ts"),
   route("checkout", "routes/checkout.tsx"),
   route("i/:token", "routes/inbox.tsx"),
