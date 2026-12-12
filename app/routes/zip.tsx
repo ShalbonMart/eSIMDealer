@@ -2,7 +2,7 @@ import { Check, Copy, MapPin, Search } from "lucide-react";
 import * as React from "react";
 import type { Route } from "./+types/zip";
 import { useLang } from "~/lib/i18n";
-import { WIFI_ADDRESSES } from "~/lib/wifi-addresses";
+import { AREA_ROWS } from "~/lib/area-data";
 import { ZIP_ROWS } from "~/lib/zip-data";
 
 export function meta({}: Route.MetaArgs) {
@@ -34,11 +34,15 @@ export default function ZipPage() {
   const results = React.useMemo(() => {
     if (query.length < 2) return [];
     const digits = query.replace(/\D/g, "");
-    // Area code (3 digits) -> matching cities from address directory
+    // Area code (3 digits) -> all its cities with Recommended ZIPs
     if (/^\d{3}$/.test(digits)) {
-      return WIFI_ADDRESSES.filter((a) => a.area === digits).map((a) => ({
-        city: a.city, state: a.state, zips: [a.zip], other: [] as string[], area: a.area,
-      }));
+      const row = AREA_ROWS.find((r) => r.startsWith(`${digits}|`));
+      if (!row) return [];
+      return row.slice(4).split(";").map((cs) => {
+        const [city, state] = cs.split("|");
+        const found = ROWS.find((r) => r.city.toLowerCase() === city.toLowerCase() && r.state === state);
+        return { city, state, zips: found?.zips ?? [], other: found?.other ?? [], area: digits };
+      }).filter((r) => r.zips.length > 0);
     }
     const scored: { row: Row; score: number }[] = [];
     for (const row of ROWS) {
