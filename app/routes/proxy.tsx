@@ -118,6 +118,18 @@ export default function ProxyPage() {
           className="w-full rounded-xl bg-[#25D366] px-6 py-3 text-center font-semibold text-white transition hover:opacity-90 sm:w-auto">
           {bn ? "WhatsApp-এ অর্ডার করুন" : "Order on WhatsApp"}
         </a>
+        <button disabled={!price}
+          onClick={async () => {
+            if (!price) return;
+            const r = await fetch("/api/pay", { method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ amountUSD: price.usd, description: `Proxy ${typeName} ${countryName} ${periodName} x${qty}` }) });
+            const d = await r.json().catch(() => ({}));
+            if (d.invoiceUrl) window.location.href = d.invoiceUrl;
+            else alert(d.error ?? "Crypto payment unavailable right now. Please use WhatsApp.");
+          }}
+          className="w-full rounded-xl bg-[#f59e0b] px-6 py-3 text-center font-semibold text-white transition hover:opacity-90 disabled:opacity-50 sm:w-auto">
+          {bn ? "ক্রিপ্টো দিয়ে পেমেন্ট (USDT/BTC)" : "Pay with Crypto (USDT/BTC)"}
+        </button>
         <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-default-500">
           <span className="inline-flex items-center gap-1"><Zap className="h-3.5 w-3.5" />{bn ? "সাথে সাথে ডেলিভারি" : "Instant delivery"}</span>
           <span className="inline-flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" />{bn ? "HTTP / SOCKS5 সাপোর্ট" : "HTTP / SOCKS5 supported"}</span>
