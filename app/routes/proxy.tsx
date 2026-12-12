@@ -120,6 +120,39 @@ export default function ProxyPage() {
         </div>
       </div>
 
+      <div className="mb-8 rounded-3xl border border-default-200 bg-content1 p-5 sm:p-6">
+        <h2 className="text-xl font-bold">{bn?"কী কাজে লাগবে?":"What do you need it for?"}</h2>
+        <p className="mt-1 text-sm text-default-500">{bn?"একটা বেছে নিন, সঠিক plan দেখিয়ে দিচ্ছি।":"Tap one and we will point to the plan that fits."}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {[
+            [bn?"সস্তায় শুরু":"Cheapest start","Nitro"],
+            [bn?"State বেছে IP":"Choose state IP","Golden"],
+            [bn?"সবচেয়ে দ্রুত 5G":"Fastest 5G","Turbo"],
+            [bn?"মাসিক ব্যবহার":"Monthly use","Silver"],
+            [bn?"Password ছাড়া":"No password","Injection"],
+          ].map(([label,f])=>(
+            <button key={f} onClick={()=>{setFamily(f);document.getElementById("mobile-packages")?.scrollIntoView({behavior:"smooth"});}}
+              className="rounded-full bg-default-100 px-4 py-2 text-sm font-semibold transition hover:bg-primary hover:text-white">
+              {label} → {f}
+            </button>
+          ))}
+        </div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl bg-red-50 p-4 text-sm dark:bg-red-950/30">
+            <div className="font-bold text-red-600">{bn?"অন্যরা":"Others"}</div>
+            <p className="mt-1 text-default-600 dark:text-default-400">{bn?"প্রতি GB $8–$15, কয়েক ঘণ্টায় শেষ।":"Pay $8–$15 per GB, runs out in hours."}</p>
+          </div>
+          <div className="rounded-2xl bg-green-50 p-4 text-sm dark:bg-green-950/30">
+            <div className="font-bold text-green-600">eSIMDealer Proxy</div>
+            <p className="mt-1 text-default-600 dark:text-default-400">{bn?"সময় অনুযায়ী দাম, GB meter নেই (15GB/day fair use)।":"Pay by time, no per-GB meter (15GB/day fair use)."}</p>
+          </div>
+        </div>
+        <p className="mt-4 text-xs text-default-500">
+          {bn?"Protocol: Golden/Silver/Turbo = HTTP + SOCKS5 · Injection = HTTP only (IP-auth) · Nitro = SOCKS5"
+              :"Protocols: Golden/Silver/Turbo = HTTP + SOCKS5 · Injection = HTTP only (IP-auth) · Nitro = SOCKS5"}
+        </p>
+      </div>
+
       <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           {id:"isp",icon:"🏠",en:"ISP Proxy",bn:"ISP প্রক্সি",dEn:"Real Residential ISP IP",dBn:"আসল Residential ISP IP",color:"border-blue-400/50 text-blue-500"},
