@@ -82,38 +82,6 @@ export default function ProxyPage() {
         </p>
       </div>
 
-      <div className="mb-5 rounded-2xl border-2 border-amber-400 bg-gradient-to-br from-amber-50 to-white p-5 dark:from-amber-950/40 dark:to-content1">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="text-lg font-bold">🥈 Silver Mobile IP — 30 Days</div>
-            <div className="mt-1 text-sm text-default-500">
-              {bn ? "আসল T-Mobile 5G IP · HTTP + SOCKS5 · 15GB/day · লোকেশন পরিবর্তন ফ্রি" : "Real T-Mobile 5G IP · HTTP + SOCKS5 · 15GB/day · Free location change"}
-            </div>
-          </div>
-          <div className="text-right">
-            <div className="text-3xl font-bold">৳2,000</div>
-            <div className="text-xs text-default-500"><s>৳2,250</s> {bn ? "ওয়েবসাইট অফার" : "website offer"}</div>
-          </div>
-        </div>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <a href={`https://wa.me/8801337407497?text=${encodeURIComponent("Hello! I want Silver Mobile IP 30 days - ৳2000 (website offer)")}`}
-            target="_blank" rel="noreferrer"
-            className="rounded-xl bg-[#25D366] px-5 py-2.5 font-semibold text-white transition hover:opacity-90">
-            {bn ? "WhatsApp-এ কিনুন" : "Buy on WhatsApp"}
-          </a>
-          <button onClick={async () => {
-              const r = await fetch("/api/pay", { method: "POST", headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ amountUSD: 16.67, description: "Silver Mobile IP 30 days" }) });
-              const d = await r.json().catch(() => ({}));
-              if (d.invoiceUrl) window.location.href = d.invoiceUrl;
-              else alert(d.error ?? "Crypto payment unavailable right now. Please use WhatsApp.");
-            }}
-            className="rounded-xl bg-[#f59e0b] px-5 py-2.5 font-semibold text-white transition hover:opacity-90">
-            {bn ? "ক্রিপ্টো দিয়ে কিনুন" : "Buy with Crypto"}
-          </button>
-        </div>
-      </div>
-
       <div className="mb-8">
         <h2 className="mb-1 text-xl font-bold">{bn ? "মোবাইল IP প্যাকেজ (সবগুলো)" : "Mobile IP Packages (All)"}</h2>
         <p className="mb-4 text-sm text-default-500">{bn ? "Payment-এর সাথে সাথে auto-delivery · IP/State change ফ্রি · HTTP + SOCKS5" : "Instant auto-delivery after payment · Free IP/state change · HTTP + SOCKS5"}</p>
