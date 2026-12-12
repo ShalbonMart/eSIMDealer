@@ -1,0 +1,258 @@
+[
+ {
+  "id": "4b40f67f-7d5d-4eb4-8051-7cb57e39b7d8",
+  "family": "Golden",
+  "duration": "2 Hours",
+  "hours": 2,
+  "usd": 0.5,
+  "bdt": 60
+ },
+ {
+  "id": "856bb8df-30e2-4c2b-9f0d-6b12bf68fe6a",
+  "family": "Golden",
+  "duration": "12 Hours",
+  "hours": 12,
+  "usd": 0.9,
+  "bdt": 108
+ },
+ {
+  "id": "be502286-1fac-4576-91c9-ef208ecb0ffc",
+  "family": "Golden",
+  "duration": "Fresh",
+  "hours": 24,
+  "usd": 1.4,
+  "bdt": 168
+ },
+ {
+  "id": "87b841a5-56e6-4a5d-8016-86202b376580",
+  "family": "Golden",
+  "duration": "2 Days",
+  "hours": 48,
+  "usd": 2.4,
+  "bdt": 288
+ },
+ {
+  "id": "599c04b0-c596-4e66-b25e-5cae13e064ab",
+  "family": "Golden",
+  "duration": "3 Days",
+  "hours": 72,
+  "usd": 4,
+  "bdt": 480
+ },
+ {
+  "id": "937d722a-f990-4c4e-8cce-788b990512a0",
+  "family": "Golden",
+  "duration": "7 Days",
+  "hours": 168,
+  "usd": 8,
+  "bdt": 960
+ },
+ {
+  "id": "c951beaa-025a-4528-9862-14d4e0ffaa4c",
+  "family": "Golden",
+  "duration": "15 Days",
+  "hours": 360,
+  "usd": 15.0,
+  "bdt": 1800
+ },
+ {
+  "id": "7c5adb7b-52ef-4045-9ef9-30fc9e88c35d",
+  "family": "Golden",
+  "duration": "30 Days",
+  "hours": 720,
+  "usd": 29.0,
+  "bdt": 3480
+ },
+ {
+  "id": "21be719e-ff32-458c-8513-684f95cd690d",
+  "family": "Injection",
+  "duration": "12 Hours",
+  "hours": 12,
+  "usd": 0.9,
+  "bdt": 108
+ },
+ {
+  "id": "d41e1144-dff8-4e9d-b836-9f6dcd36eb45",
+  "family": "Injection",
+  "duration": "1 Day",
+  "hours": 24,
+  "usd": 1.4,
+  "bdt": 168
+ },
+ {
+  "id": "a499b8a3-abab-4aae-9f18-6d2681244af5",
+  "family": "Injection",
+  "duration": "7 Days",
+  "hours": 168,
+  "usd": 8,
+  "bdt": 960
+ },
+ {
+  "id": "4e01c6c0-9c06-4a32-a3d3-0250d50ced0d",
+  "family": "Injection",
+  "duration": "30 Days",
+  "hours": 720,
+  "usd": 29.0,
+  "bdt": 3480
+ },
+ {
+  "id": "683aa76b-490d-47f8-8615-79d6769d1f87",
+  "family": "Nitro",
+  "duration": "2 Hours",
+  "hours": 2,
+  "usd": 0.3,
+  "bdt": 36
+ },
+ {
+  "id": "09e15c76-7ea1-4af9-8ffe-d72182d0a9ce",
+  "family": "Nitro",
+  "duration": "3 Hours",
+  "hours": 3,
+  "usd": 0.4,
+  "bdt": 48
+ },
+ {
+  "id": "c97fd675-04db-4be6-8d89-b6a5096503b7",
+  "family": "Nitro",
+  "duration": "12 Hours",
+  "hours": 12,
+  "usd": 0.58,
+  "bdt": 70
+ },
+ {
+  "id": "6dfacc3a-bd85-4ea8-9c8b-8bfdeca9146c",
+  "family": "Nitro",
+  "duration": "Fresh",
+  "hours": 24,
+  "usd": 0.9,
+  "bdt": 108
+ },
+ {
+  "id": "28070511-6491-469f-932d-48cc591f1fb0",
+  "family": "Nitro",
+  "duration": "2 Days",
+  "hours": 48,
+  "usd": 1.6,
+  "bdt": 192
+ },
+ {
+  "id": "aa6ad57f-8f67-4747-a6c3-f8d7476ff53a",
+  "family": "Nitro",
+  "duration": "7 Days",
+  "hours": 168,
+  "usd": 4.98,
+  "bdt": 598
+ },
+ {
+  "id": "b30f6fd0-efb6-4d92-8c2a-9b35c39d7f0c",
+  "family": "Nitro",
+  "duration": "15 Days",
+  "hours": 360,
+  "usd": 8.98,
+  "bdt": 1078
+ },
+ {
+  "id": "12cf5a16-5862-470e-9d7b-15c37976e89f",
+  "family": "Nitro",
+  "duration": "30 Days",
+  "hours": 720,
+  "usd": 15.98,
+  "bdt": 1918
+ },
+ {
+  "id": "555df2b1-5042-4cae-8b50-33d02567d501",
+  "family": "Silver",
+  "duration": "7 Days",
+  "hours": 168,
+  "usd": 6,
+  "bdt": 720
+ },
+ {
+  "id": "70d9db94-ad38-49cc-bf62-17a2deff1170",
+  "family": "Silver",
+  "duration": "30 Days",
+  "hours": 720,
+  "usd": 16.67,
+  "bdt": 2000
+ },
+ {
+  "id": "07f01ec5-a268-4727-9a49-ae0d306c8c25",
+  "family": "Turbo Injection",
+  "duration": "12 Hours",
+  "hours": 12,
+  "usd": 1.4,
+  "bdt": 168
+ },
+ {
+  "id": "130df5ca-3f25-44f4-b61e-6eeb931cf64b",
+  "family": "Turbo Injection",
+  "duration": "1 Day",
+  "hours": 24,
+  "usd": 2.2,
+  "bdt": 264
+ },
+ {
+  "id": "37fbd991-88c7-43a4-b66b-ef6122cc7303",
+  "family": "Turbo Injection",
+  "duration": "7 Days",
+  "hours": 168,
+  "usd": 14,
+  "bdt": 1680
+ },
+ {
+  "id": "f149b9ec-90b4-4654-8929-410995f1be31",
+  "family": "Turbo Injection",
+  "duration": "15 Days",
+  "hours": 360,
+  "usd": 28,
+  "bdt": 3360
+ },
+ {
+  "id": "4f44e30e-478d-46ad-b72b-38917589c36e",
+  "family": "Turbo Injection",
+  "duration": "30 Days",
+  "hours": 720,
+  "usd": 50,
+  "bdt": 6000
+ },
+ {
+  "id": "a18288e5-e46d-4ca3-bf04-85c022d97921",
+  "family": "Turbo",
+  "duration": "12 Hours",
+  "hours": 12,
+  "usd": 1.4,
+  "bdt": 168
+ },
+ {
+  "id": "2b688a9c-43ef-47d5-abe7-ca0936d24976",
+  "family": "Turbo",
+  "duration": "1 Day",
+  "hours": 24,
+  "usd": 2.2,
+  "bdt": 264
+ },
+ {
+  "id": "98484863-5ac5-4fb4-8b0f-d55640309b75",
+  "family": "Turbo",
+  "duration": "7 Days",
+  "hours": 168,
+  "usd": 14,
+  "bdt": 1680
+ },
+ {
+  "id": "fc640756-b417-4413-b69d-2a9f7b7b55b7",
+  "family": "Turbo",
+  "duration": "15 Days",
+  "hours": 360,
+  "usd": 28,
+  "bdt": 3360
+ },
+ {
+  "id": "0cf54f3d-ee49-486f-acd8-24ffbfaf769c",
+  "family": "Turbo",
+  "duration": "30 Days",
+  "hours": 720,
+  "usd": 50,
+  "bdt": 6000
+ }
+]

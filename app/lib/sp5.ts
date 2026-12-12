@@ -29,6 +29,7 @@ export async function ensureDeliveryTables(db: D1Database) {
 export async function autoDeliverSilver(
   env: { SP5_API_KEY?: string; DB?: D1Database },
   orderId: string,
+  packageId: string = SILVER_30D,
 ): Promise<boolean> {
   if (!env.DB || !env.SP5_API_KEY) return false;
   await ensureDeliveryTables(env.DB);
@@ -38,7 +39,7 @@ export async function autoDeliverSilver(
   const { ok, data } = await sp5(env, "/proxies", {
     method: "POST",
     headers: { "Idempotency-Key": `esd-${orderId}`.slice(0, 200) },
-    body: JSON.stringify({ packageId: SILVER_30D, country: "United States", protocol: "HTTP" }),
+    body: JSON.stringify({ packageId, country: "United States", protocol: "HTTP" }),
   });
   if (!ok || !data) return false;
   const p = (data as Record<string, unknown>).proxy ?? data;
