@@ -191,6 +191,13 @@ function AuthActions({ onNavigate, stacked = false }: { onNavigate?: () => void;
         <span className="max-w-44 truncate">{display}</span>
       </span>
       <Link
+        to="/dashboard"
+        onClick={onNavigate}
+        className="flex min-h-11 items-center justify-center rounded-full bg-gradient-to-b from-[#22c55e] to-[#16a34a] px-3.5 py-2.5 text-sm font-bold text-white shadow-md shadow-green-500/30 transition hover:brightness-105"
+      >
+        My Dashboard
+      </Link>
+      <Link
         to="/#my-addresses"
         onClick={onNavigate}
         className="flex min-h-11 items-center justify-center rounded-full px-3.5 py-2.5 text-sm font-bold text-[#0a2a52] ring-1 ring-[#c9def5] transition hover:bg-[#eef5fd] dark:text-[#cfe4fb] dark:ring-[#1d4066] dark:hover:bg-[#123258]"
@@ -227,7 +234,7 @@ export function Header() {
   }, [menuOpen]);
 
   return (
-    <header className="relative mx-auto w-full max-w-6xl px-4 pb-2 pt-5 sm:px-6">
+    <header className="sticky top-0 z-40 mx-auto w-full max-w-6xl px-4 pb-2 pt-3 sm:px-6">
       <div className="flex items-center justify-between gap-2 sm:gap-3">
         <Logo />
         <div className="flex items-center gap-2 sm:gap-3">
