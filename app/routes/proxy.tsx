@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import type { Route } from "./+types/proxy";
 import { useLang } from "~/lib/i18n";
 import catalog from "~/lib/sp5-catalog.json";
+import { Button, Card, Chip, Input } from "@heroui/react";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -56,6 +57,11 @@ export default function ProxyPage() {
   const [protocol, setProtocol] = React.useState("SOCKS5");
   const [auth, setAuth] = React.useState("userpass");
   const [wqty, setWqty] = React.useState(1);
+  const gen = (n: number) => Array.from({ length: n }, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]).join("");
+  const [puser, setPuser] = React.useState(() => "user" + Math.random().toString(36).slice(2, 8));
+  const [ppass, setPpass] = React.useState(() => Math.random().toString(36).slice(2, 12));
+  const [showPass, setShowPass] = React.useState(false);
+  const [whitelistIp, setWhitelistIp] = React.useState("");
   const famPkgs = catalog.filter((c) => c.family === family);
   const sel = catalog.find((c) => c.id === pkgId && c.family === family) ?? famPkgs[famPkgs.length - 1];
 
@@ -89,9 +95,9 @@ export default function ProxyPage() {
         <div className="pointer-events-none absolute -bottom-20 left-1/3 h-56 w-56 rounded-full bg-green-500/20 blur-3xl" />
         <div className="relative grid gap-8 p-6 sm:p-10 ">
           <div className="flex flex-col justify-center">
-            <span className="w-fit rounded-full bg-green-500/15 px-3 py-1 text-xs font-bold text-green-300 ring-1 ring-green-400/40">
+            <Chip color="success" variant="soft" size="sm" className="w-fit font-bold">
               {bn ? "আসল USA মোবাইল নেটওয়ার্ক" : "Real USA Mobile Network"}
-            </span>
+            </Chip>
             <h1 className="mt-4 text-4xl font-extrabold leading-[1.05] sm:text-5xl">
               Buy <span className="text-green-400">USA</span> Proxy
             </h1>
@@ -319,7 +325,39 @@ export default function ProxyPage() {
                       <button key={k} onClick={() => setAuth(k)} className={`h-12 rounded-lg border-2 text-sm font-extrabold ${auth === k ? "border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10" : "border-slate-200 dark:border-white/10"}`}>{l}</button>
                     ))}
                   </div>
-                  <p className="mt-2 text-sm text-slate-500">{auth === "userpass" ? "Credentials auto-generated hobe, delivery-te HTTP + SOCKS5 port shoho paben." : "Order-er por My Order page theke apnar IP set korte parben."}</p>
+                  {auth === "userpass" ? (
+                    <>
+                      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                        <label className="text-sm font-bold">Username
+                          <span className="mt-1.5 flex gap-2">
+                            <input value={puser} onChange={(e) => setPuser(e.target.value.replace(/[^a-zA-Z0-9_]/g, ""))}
+                              className="h-12 w-full rounded-lg border border-slate-300 px-3 font-semibold outline-none focus:border-emerald-500 dark:border-white/15 dark:bg-neutral-800" />
+                            <button type="button" title="Generate random username" onClick={() => setPuser("user" + gen(6))}
+                              className="h-12 w-12 shrink-0 rounded-lg border border-slate-300 text-lg dark:border-white/15">🔀</button>
+                          </span>
+                        </label>
+                        <label className="text-sm font-bold">Password
+                          <span className="mt-1.5 flex gap-2">
+                            <input type={showPass ? "text" : "password"} value={ppass} onChange={(e) => setPpass(e.target.value)}
+                              className="h-12 w-full rounded-lg border border-slate-300 px-3 font-semibold outline-none focus:border-emerald-500 dark:border-white/15 dark:bg-neutral-800" />
+                            <button type="button" title="Show password" onClick={() => setShowPass(!showPass)}
+                              className="h-12 w-12 shrink-0 rounded-lg border border-slate-300 text-lg dark:border-white/15">{showPass ? "🙈" : "👁️"}</button>
+                            <button type="button" title="Generate random password" onClick={() => setPpass(gen(10))}
+                              className="h-12 w-12 shrink-0 rounded-lg border border-slate-300 text-lg dark:border-white/15">🔀</button>
+                          </span>
+                        </label>
+                      </div>
+                      <p className="mt-2 text-sm text-slate-500">Credentials auto-generated — chaile nijer moto change kore nin. Delivery-te ei username/password-i deya hobe (supplier support na korle auto credentials asbe, My Order page-e dekhabe).</p>
+                    </>
+                  ) : (
+                    <>
+                      <label className="mt-3 block text-sm font-bold">Whitelisted IP Address
+                        <input value={whitelistIp} onChange={(e) => setWhitelistIp(e.target.value)} placeholder="Enter the IP address that will connect to the proxy"
+                          className="mt-1.5 h-12 w-full rounded-lg border border-slate-300 px-3 font-semibold outline-none focus:border-emerald-500 dark:border-white/15 dark:bg-neutral-800" />
+                      </label>
+                      <p className="mt-2 text-sm text-slate-500">Only this IP will be able to connect. Make sure it&apos;s your public IP.</p>
+                    </>
+                  )}
                 </>
               )}
 
@@ -393,7 +431,7 @@ export default function ProxyPage() {
                 {step < 3 ? (
                   <button onClick={() => setStep(step + 1)} className="h-[52px] rounded-lg bg-emerald-700 px-7 font-extrabold text-white hover:bg-emerald-800">{step === 1 ? "Configure ›" : "Select Plan ›"}</button>
                 ) : (
-                  <button onClick={() => pay(sel.usd * wqty, `${sel.family} Mobile IP ${sel.duration} ${state} x${wqty} [pkg:${sel.id}]`)} className="h-[52px] rounded-lg bg-emerald-700 px-7 font-extrabold text-white hover:bg-emerald-800">⚡ Activate {wqty} proxy - ${(sel.usd * wqty).toFixed(2)}</button>
+                  <button onClick={() => pay(sel.usd * wqty, `${sel.family} Mobile IP ${sel.duration} ${state} x${wqty} user:${puser} [pkg:${sel.id}]`)} className="h-[52px] rounded-lg bg-emerald-700 px-7 font-extrabold text-white hover:bg-emerald-800">⚡ Activate {wqty} proxy - ${(sel.usd * wqty).toFixed(2)}</button>
                 )}
               </div>
             </div>
