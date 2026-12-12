@@ -123,6 +123,20 @@ export default function ProxyPage() {
         </div>
       </div>
 
+      <div className="mb-8 grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
+        {[
+          [bn?"আসল মোবাইল IP":"Real Mobile IPs", bn?"T-Mobile · AT&T · Verizon":"T-Mobile · AT&T · Verizon"],
+          [bn?"১৩+ State":"13+ States", bn?"State বেছে নিন, ফ্রি change":"Pick state, free change"],
+          [bn?"সাথে সাথে":"Instant", bn?"Payment-এর পরেই delivery":"Delivery right after payment"],
+          ["15GB/day", bn?"GB meter নেই":"No per-GB meter"],
+        ].map(([a,b])=>(
+          <div key={a} className="rounded-3xl border border-default-200 bg-content1 p-4 shadow-sm">
+            <div className="font-extrabold text-primary">{a}</div>
+            <div className="mt-1 text-xs text-default-500">{b}</div>
+          </div>
+        ))}
+      </div>
+
       <div className="mb-8 rounded-3xl border border-default-200 bg-content1 p-5 sm:p-6">
         <h2 className="text-xl font-bold">{bn?"কী কাজে লাগবে?":"What do you need it for?"}</h2>
         <p className="mt-1 text-sm text-default-500">{bn?"একটা বেছে নিন, সঠিক plan দেখিয়ে দিচ্ছি।":"Tap one and we will point to the plan that fits."}</p>
@@ -334,6 +348,14 @@ export default function ProxyPage() {
             <div className="font-semibold">{q}</div><p className="text-sm text-default-500">{a}</p>
           </div>
         ))}
+      </div>
+      <div className="mt-10 overflow-hidden rounded-3xl bg-[#020b1f] p-6 text-center text-white shadow-2xl ring-1 ring-cyan-400/30 sm:p-8">
+        <div className="text-2xl font-extrabold sm:text-3xl">{bn?"এখনই IP নিন":"Get Your IP Now"}</div>
+        <p className="mx-auto mt-2 max-w-md text-sm text-slate-300">{bn?"Plan বেছে Crypto দিয়ে pay করুন, সাথে সাথে delivery পাবেন।":"Pick a plan, pay with Crypto, get instant delivery."}</p>
+        <button onClick={()=>window.scrollTo({top:0,behavior:"smooth"})}
+          className="mt-5 rounded-full bg-gradient-to-r from-green-500 to-emerald-500 px-8 py-3 font-extrabold text-white transition hover:brightness-110">
+          {bn?"শুরু করুন":"Get Started"} →
+        </button>
       </div>
     </main>
   );
