@@ -108,7 +108,7 @@ export default function ProxyPage() {
             <ul className="mt-5 space-y-2 text-sm font-semibold">
               {[
                 bn ? "সাথে সাথে ডেলিভারি — অপেক্ষা নেই" : "Instant delivery — no waiting",
-                bn ? "15GB/day, GB meter নেই" : "15GB/day, no per-GB meter",
+                bn ? "Plan অনুযায়ী bandwidth" : "Bandwidth by plan",
                 bn ? "HTTP + SOCKS5 দুটোই" : "HTTP + SOCKS5 included",
                 bn ? "Crypto payment (USDT/BTC)" : "Crypto payment (USDT/BTC)",
               ].map((x) => (
@@ -133,7 +133,7 @@ export default function ProxyPage() {
         {[
           [<Zap key="i" className="mx-auto h-5 w-5 text-green-500" />, bn ? "সাথে সাথে" : "Instant", bn ? "Payment-এর পরেই delivery" : "Delivery after payment"],
           [<MapPin key="i" className="mx-auto h-5 w-5 text-cyan-500" />, "13+ States", bn ? "ফ্রি state change" : "Free state change"],
-          [<Clock key="i" className="mx-auto h-5 w-5 text-violet-500" />, "15GB/day", bn ? "GB meter নেই" : "No per-GB meter"],
+          [<Clock key="i" className="mx-auto h-5 w-5 text-violet-500" />, bn ? "Plan অনুযায়ী" : "By Plan", bn ? "Bandwidth plan অনুযায়ী" : "Bandwidth depends on plan"],
           [<ShieldCheck key="i" className="mx-auto h-5 w-5 text-blue-500" />, "24/7", bn ? "সাপোর্ট" : "Support"],
         ].map(([icon, a, b]) => (
           <div key={String(a)} className="rounded-3xl border border-default-200 bg-content1 p-4 shadow-sm">
