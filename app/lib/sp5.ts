@@ -36,15 +36,24 @@ export async function autoDeliverSilver(
   const existing = await env.DB.prepare("SELECT details FROM deliveries WHERE order_id=?")
     .bind(orderId).first();
   if (existing) return true;
-  const { ok, data } = await sp5(env, "/proxies", {
-    method: "POST",
-    headers: { "Idempotency-Key": `esd-${orderId}`.slice(0, 200) },
-    body: JSON.stringify({ packageId, country: "United States", protocol: "HTTP" }),
-  });
-  if (!ok || !data) return false;
-  const p = (data as Record<string, unknown>).proxy ?? data;
-  const rec = p as Record<string, unknown>;
-  const details = JSON.stringify(rec, null, 2);
+  const order = await env.DB.prepare("SELECT description FROM crypto_orders WHERE order_id=?")
+    .bind(orderId).first<{ description: string }>().catch(() => null);
+  const qty = Math.max(1, Math.min(10, Number(order?.description?.match(/ x(\d+) /)?.[1] ?? 1)));
+  const bought: unknown[] = [];
+  let firstId = "";
+  for (let i = 0; i < qty; i++) {
+    const { ok, data } = await sp5(env, "/proxies", {
+      method: "POST",
+      headers: { "Idempotency-Key": `esd-${orderId}-${i}`.slice(0, 200) },
+      body: JSON.stringify({ packageId, country: "United States", protocol: "HTTP" }),
+    });
+    if (!ok || !data) return false;
+    const rec = ((data as Record<string, unknown>).proxy ?? data) as Record<string, unknown>;
+    if (!firstId) firstId = String(rec.id ?? "");
+    bought.push(rec);
+  }
+  const rec = { id: firstId };
+  const details = JSON.stringify(qty === 1 ? bought[0] : bought, null, 2);
   await env.DB.prepare(
     "INSERT OR IGNORE INTO deliveries (order_id, details, delivered_at, sp5_id) VALUES (?,?,?,?)",
   ).bind(orderId, details, Date.now(), String(rec.id ?? "")).run();
