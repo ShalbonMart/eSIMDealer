@@ -1,5 +1,6 @@
 import type { Route } from "./+types/api.pay";
 import { workerEnvContext } from "~/lib/cloudflare-env";
+import { autoDeliverSilver } from "~/lib/sp5";
 
 /**
  * Crypto checkout via NOWPayments. Keys live in Worker secrets
@@ -37,6 +38,14 @@ export async function action({ request, context }: Route.ActionArgs) {
       await env.DB.prepare(
         "UPDATE crypto_orders SET status=?, payment_id=?, updated_at=? WHERE order_id=?",
       ).bind(String(body.payment_status ?? ""), String(body.payment_id ?? ""), Date.now(), String(body.order_id ?? "")).run();
+      // Auto-delivery: paid Silver IP orders provision themselves.
+      if (String(body.payment_status) === "finished") {
+        const row = await env.DB.prepare("SELECT description FROM crypto_orders WHERE order_id=?")
+          .bind(String(body.order_id ?? "")).first<{ description: string }>();
+        if (row?.description?.includes("Silver Mobile IP")) {
+          await autoDeliverSilver(env, String(body.order_id)).catch(() => false);
+        }
+      }
     }
     return Response.json({ ok: true });
   }
@@ -57,7 +66,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       order_id: orderId,
       order_description: description,
       ipn_callback_url: "https://esimdealer.net/api/pay?webhook=1",
-      success_url: "https://esimdealer.net/checkout?paid=1",
+      success_url: `https://esimdealer.net/order?o=${orderId}`,
       cancel_url: "https://esimdealer.net/checkout?cancelled=1",
     }),
   });
