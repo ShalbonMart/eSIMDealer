@@ -203,7 +203,7 @@ export async function handleEmail(
   }
 
   try {
-    await appendToInbox(kv, recipient, stored);
+    await appendToInbox(kv, recipient, stored, env.DB);
     console.log(`[tempmail] stored mail for ${recipient}: ${stored.subject}`);
   } catch (err) {
     console.error(`[tempmail] KV write failed for ${recipient}:`, err);
