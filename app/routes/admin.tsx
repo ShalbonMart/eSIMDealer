@@ -73,6 +73,15 @@ export default function AdminPage() {
               ? <pre className="mt-3 whitespace-pre-wrap rounded-xl bg-default-100 p-3 text-xs">{o.delivery}</pre>
               : (
                 <div className="mt-3 flex flex-wrap gap-2">
+                  {(o.status === "finished") && (
+                    <button onClick={async () => {
+                        const r = await fetch("/api/admin", { method: "POST", headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ orderId: o.order_id }) });
+                        const d = await r.json().catch(() => ({}));
+                        alert(d.ok ? "Auto-delivered ✅" : (d.error ?? "Failed — SP5 balance check koro"));
+                        load();
+                      }} className="rounded-xl bg-blue-600 px-4 py-2 font-semibold text-white">Auto Deliver</button>
+                  )}
                   <input className={`${inputCls} flex-1`} placeholder="IP:Port  User  Pass  (delivery details)"
                     value={details[o.order_id] ?? ""} onChange={(e) => setDetails({ ...details, [o.order_id]: e.target.value })} />
                   <button onClick={() => deliver(o.order_id)} className="rounded-xl bg-green-600 px-4 py-2 font-semibold text-white">Deliver</button>

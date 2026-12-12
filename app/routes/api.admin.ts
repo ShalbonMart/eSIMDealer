@@ -1,6 +1,7 @@
 import type { Route } from "./+types/api.admin";
 import { workerEnvContext } from "~/lib/cloudflare-env";
 import { getCurrentUser } from "~/lib/auth";
+import { autoDeliverSilver } from "~/lib/sp5";
 
 const ADMIN_EMAILS = ["mamunkhan333089@gmail.com"];
 
@@ -46,6 +47,15 @@ export async function action({ request, context }: Route.ActionArgs) {
       "INSERT INTO crypto_orders (order_id, amount_usd, description, status, created_at, updated_at) VALUES (?,?,?,?,?,?)",
     ).bind(orderId, body.amountUSD, body.description.slice(0, 200), "manual", Date.now(), Date.now()).run();
     return Response.json({ ok: true, orderId });
+  }
+  // Retry auto-delivery for a paid proxy order (e.g. after SP5 top-up)
+  if (body.orderId && !body.details) {
+    const row = await env.DB.prepare("SELECT description, status FROM crypto_orders WHERE order_id=?")
+      .bind(body.orderId).first<{ description: string; status: string }>();
+    const pkg = row?.description?.match(/\[pkg:([0-9a-f-]{36})\]/)?.[1];
+    if (!pkg) return Response.json({ error: "not an auto-delivery order" }, { status: 400 });
+    const ok = await autoDeliverSilver(env, body.orderId, pkg).catch(() => false);
+    return Response.json({ ok, error: ok ? undefined : "SP5 balance/stock check koro" });
   }
   if (!body.orderId || !body.details) return Response.json({ error: "bad request" }, { status: 400 });
   await env.DB.prepare(

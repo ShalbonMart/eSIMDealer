@@ -74,7 +74,7 @@ export default function ProxyPage() {
   const selectCls = "w-full rounded-xl border border-default-200 bg-content1 px-3 py-2.5 text-sm outline-none focus:border-primary";
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-8">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8">
       <div className="mb-6 text-center">
         <h1 className="text-2xl font-bold sm:text-3xl">{bn ? "প্রক্সি কিনুন" : "Buy Proxy"}</h1>
         <p className="mt-2 text-sm text-default-500">
@@ -178,17 +178,6 @@ export default function ProxyPage() {
       </div>
 
       <h2 id="order-proxy" className="mb-4 scroll-mt-24 text-xl font-bold">{bn ? "ISP / IPv4 / IPv6 প্রক্সি" : "ISP / IPv4 / IPv6 Proxy"}</h2>
-      <div className="grid grid-cols-2 gap-3">
-        {TYPES.map((t) => (
-          <button key={t.id} onClick={() => setType(t.id)}
-            className={`rounded-2xl border p-4 text-left transition ${type === t.id ? "border-primary bg-primary/10" : "border-default-200 bg-content1 hover:border-primary/50"}`}>
-            <Globe className="mb-2 h-5 w-5 text-primary" />
-            <div className="font-semibold">{bn ? t.bn : t.en}</div>
-            <div className="mt-1 text-xs text-default-500">{bn ? t.descBn : t.descEn}</div>
-          </button>
-        ))}
-      </div>
-
       <div className="mt-5 grid gap-4 rounded-2xl border border-default-200 bg-content1 p-5 sm:grid-cols-3">
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-default-500">{bn ? "দেশ" : "Country"}</span>
