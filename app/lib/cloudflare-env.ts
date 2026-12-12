@@ -60,6 +60,7 @@ export interface WorkerEnv {
   PROXY_SELLER_KEY?: string;
   NOWPAYMENTS_API_KEY?: string;
   NOWPAYMENTS_IPN_SECRET?: string;
+  SP5_API_KEY?: string;
 }
 
 /**
