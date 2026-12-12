@@ -123,7 +123,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   try {
     const env = context.get(workerEnvContext);
     if (env?.MAIL_KV) {
-      messages = await readInbox(env.MAIL_KV, address);
+      messages = await readInbox(env.MAIL_KV, address, env.DB);
     }
   } catch {
     // Binding/context unavailable — graceful empty inbox (local dev).
@@ -230,9 +230,9 @@ export async function action({ request, context }: Route.ActionArgs) {
   try {
     const env = context.get(workerEnvContext);
     if (env?.MAIL_KV) {
-      const before = await readInbox(env.MAIL_KV, address);
+      const before = await readInbox(env.MAIL_KV, address, env.DB);
       deleted = before.some((m) => m.id === id);
-      messages = await deleteFromInbox(env.MAIL_KV, address, id);
+      messages = await deleteFromInbox(env.MAIL_KV, address, id, env.DB);
     }
   } catch {
     // Binding/context unavailable — nothing to delete (local dev).
