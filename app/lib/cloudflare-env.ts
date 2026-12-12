@@ -58,6 +58,8 @@ export interface WorkerEnv {
   GOOGLE_CLIENT_SECRET?: string;
   /** Proxy supplier API key — Worker secret only, never in repo. */
   PROXY_SELLER_KEY?: string;
+  NOWPAYMENTS_API_KEY?: string;
+  NOWPAYMENTS_IPN_SECRET?: string;
 }
 
 /**
