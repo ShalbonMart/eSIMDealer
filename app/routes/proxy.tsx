@@ -51,6 +51,11 @@ export default function ProxyPage() {
   const [qty, setQty] = React.useState(1);
   const [price, setPrice] = React.useState<{ usd: number; bdt: number } | null>(null);
   const [loading, setLoading] = React.useState(false);
+  const [wizard, setWizard] = React.useState(false);
+  const [step, setStep] = React.useState(1);
+  const [protocol, setProtocol] = React.useState("SOCKS5");
+  const [auth, setAuth] = React.useState("userpass");
+  const [wqty, setWqty] = React.useState(1);
   const famPkgs = catalog.filter((c) => c.family === family);
   const sel = catalog.find((c) => c.id === pkgId && c.family === family) ?? famPkgs[famPkgs.length - 1];
 
@@ -143,7 +148,7 @@ export default function ProxyPage() {
                   <div className="text-4xl font-extrabold text-green-400">৳{sel.bdt.toLocaleString()}</div>
                   <div className="text-sm text-slate-400">≈ ${sel.usd} · {bn ? "সাথে সাথে delivery" : "instant delivery"}</div>
                 </div>
-                <button onClick={() => pay(sel.usd, `${sel.family} Mobile IP ${sel.duration} ${state} [pkg:${sel.id}]`)}
+                <button onClick={() => { setStep(1); setWizard(true); }}
                   className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-green-500 to-emerald-500 px-7 py-3.5 font-extrabold text-white shadow-lg shadow-green-500/30 transition hover:brightness-110">
                   <CreditCard className="h-5 w-5" /> {bn ? "ক্রিপ্টো দিয়ে কিনুন" : "Buy with Crypto"}
                 </button>
@@ -254,6 +259,166 @@ export default function ProxyPage() {
           {bn ? "শুরু করুন" : "Get Started"} →
         </button>
       </section>
-    </main>
+    
+      {wizard && (
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setWizard(false)}>
+          <div className="flex max-h-[96vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-white text-slate-900 shadow-2xl dark:bg-neutral-900 dark:text-white sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-4 dark:border-white/10">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-xl dark:bg-emerald-500/15">🛍️</div>
+              <div className="flex-1">
+                <div className="font-extrabold">Buy Proxy</div>
+                <div className="text-xs text-slate-500">Complete your purchase in a few steps</div>
+              </div>
+              <button onClick={() => setWizard(false)} className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 font-bold dark:bg-white/10">✕</button>
+            </div>
+            <div className="flex items-center px-8 pt-4">
+              {["Choose Proxy Type", "Configure", "Select Plan"].map((label, i) => (
+                <React.Fragment key={label}>
+                  <div className="flex flex-col items-center">
+                    <div className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-extrabold ${step >= i + 1 ? "bg-emerald-700 text-white" : "bg-slate-200 text-slate-500"}`}>{step > i + 1 ? "✓" : i + 1}</div>
+                    <div className={`mt-1 whitespace-nowrap text-[11px] font-bold ${step === i + 1 ? "" : "text-slate-400"}`}>{label}</div>
+                  </div>
+                  {i < 2 && <div className={`mx-2 mb-5 h-0.5 flex-1 ${step > i + 1 ? "bg-emerald-600" : "bg-slate-200"}`} />}
+                </React.Fragment>
+              ))}
+            </div>
+            <div className="flex-1 overflow-y-auto px-5 py-4">
+              {step === 1 && (
+                <>
+                  <h3 className="text-lg font-extrabold">Choose Your Proxy Type</h3>
+                  <p className="text-sm text-slate-500">Select the proxy family that best fits your needs.</p>
+                  <div className="mt-4 space-y-3">
+                    {FAMILIES.map((f) => {
+                      const pkgs = catalog.filter((c) => c.family === f);
+                      const min = Math.min(...pkgs.map((c) => c.usd));
+                      const active = family === f;
+                      return (
+                        <button key={f} onClick={() => { setFamily(f); setPkgId(""); }}
+                          className={`relative w-full overflow-hidden rounded-2xl border-2 p-4 text-left transition ${active ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-500/10" : "border-slate-200 hover:border-emerald-300 dark:border-white/10"}`}>
+                          {active && <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">✓</span>}
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <div className="font-extrabold">{f} Package</div>
+                              <div className="text-sm text-slate-500">{FAM[f].desc[bn ? 1 : 0]}</div>
+                              <div className="mt-2 flex flex-wrap gap-1.5">
+                                {["Unlimited Bandwidth", "HTTP + SOCKS5", "IP Rotation", "Instant Delivery"].map((chip) => (
+                                  <span key={chip} className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">{chip}</span>
+                                ))}
+                              </div>
+                            </div>
+                            <div className="shrink-0 text-right">
+                              <div className="text-[11px] font-semibold text-slate-400">Starting at</div>
+                              <div className="text-xl font-extrabold">${min}</div>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+              {step === 2 && (
+                <>
+                  <h3 className="text-lg font-extrabold">Configure Your Proxy</h3>
+                  <p className="text-sm text-slate-500">Set location, protocol, and authentication for your {family} Package.</p>
+                  <div className="mt-5 text-xs font-extrabold uppercase tracking-wider text-slate-400">Location</div>
+                  <div className="mt-2 grid grid-cols-2 gap-3">
+                    <label className="text-sm font-bold">🌐 Country
+                      <select className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 font-semibold dark:border-white/10 dark:bg-neutral-800" value="United States" disabled>
+                        <option>United States</option>
+                      </select>
+                    </label>
+                    <label className="text-sm font-bold">📍 State
+                      <select className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 font-semibold dark:border-white/10 dark:bg-neutral-800" value={state} onChange={(e) => setState(e.target.value)}>
+                        {STATES.map((st) => <option key={st}>{st}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  <div className="mt-5 text-xs font-extrabold uppercase tracking-wider text-slate-400">Protocol</div>
+                  <div className="mt-2 grid grid-cols-2 gap-3">
+                    {["SOCKS5", "HTTP"].map((pr) => (
+                      <button key={pr} onClick={() => setProtocol(pr)}
+                        className={`rounded-2xl border-2 py-3 font-extrabold ${protocol === pr ? "border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10" : "border-slate-200 dark:border-white/10"}`}>
+                        {protocol === pr ? "✓ " : ""}{pr}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-1.5 text-xs text-slate-500">Delivery-te HTTP ar SOCKS5 dutai port paben — jeta lagbe bebohar korun.</p>
+                  <div className="mt-5 text-xs font-extrabold uppercase tracking-wider text-slate-400">Authentication</div>
+                  <div className="mt-2 grid grid-cols-2 gap-3">
+                    {[["userpass", "🔑 Username & Password"], ["whitelist", "🛡️ IP Whitelist"]].map(([k, l]) => (
+                      <button key={k} onClick={() => setAuth(k)}
+                        className={`rounded-2xl border-2 py-3 text-sm font-extrabold ${auth === k ? "border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10" : "border-slate-200 dark:border-white/10"}`}>
+                        {l}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-1.5 text-xs text-slate-500">{auth === "userpass" ? "Credentials auto-generated hobe, delivery-te paben." : "Order-er por My Order page theke IP set korte parben."}</p>
+                  <div className="mt-5 flex items-center justify-between">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400">Quantity</span>
+                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-700 dark:bg-emerald-500/15">{wqty} proxy</span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-3">
+                    <input type="range" min={1} max={10} value={wqty} onChange={(e) => setWqty(Number(e.target.value))} className="flex-1 accent-emerald-600" />
+                    <input type="number" min={1} max={10} value={wqty} onChange={(e) => setWqty(Math.max(1, Math.min(10, Number(e.target.value) || 1)))}
+                      className="w-16 rounded-xl border border-slate-200 px-2 py-2 text-center font-bold dark:border-white/10 dark:bg-neutral-800" />
+                  </div>
+                </>
+              )}
+              {step === 3 && (
+                <>
+                  <h3 className="text-lg font-extrabold">Select Duration</h3>
+                  <p className="text-sm text-slate-500">Choose how long you need the proxy. Longer durations offer better value.</p>
+                  <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {famPkgs.map((c) => {
+                      const active = sel.id === c.id;
+                      return (
+                        <button key={c.id} onClick={() => setPkgId(c.id)}
+                          className={`relative rounded-2xl border-2 p-4 text-center transition ${active ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-500/10" : "border-slate-200 hover:border-emerald-300 dark:border-white/10"}`}>
+                          {active && <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">✓</span>}
+                          <div className="text-sm font-bold">{c.duration}</div>
+                          <div className="mt-1 text-xl font-extrabold">৳{c.bdt.toLocaleString()}</div>
+                          <div className="text-xs text-slate-500">${c.usd}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-5 rounded-2xl bg-slate-50 p-4 dark:bg-white/5">
+                    <div className="flex items-center gap-2 font-extrabold">Basket <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">{wqty} item</span></div>
+                    <div className="mt-3 flex items-start justify-between gap-3 rounded-xl bg-white p-3 dark:bg-neutral-800">
+                      <div>
+                        <div className="font-bold">{family} Package</div>
+                        <div className="text-xs text-slate-500">United States / {state} · {protocol} · {auth === "userpass" ? "Username & Password" : "IP Whitelist"} · {sel.duration} · ×{wqty}</div>
+                      </div>
+                      <div className="font-extrabold">৳{(sel.bdt * wqty).toLocaleString()}</div>
+                    </div>
+                    <div className="mt-3 space-y-1.5 text-sm">
+                      <div className="flex justify-between"><span className="text-slate-500">Subtotal</span><span className="font-bold">${(sel.usd * wqty).toFixed(2)}</span></div>
+                      <div className="flex justify-between"><span className="text-slate-500">Discount</span><span className="font-bold">-$0.00</span></div>
+                      <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-extrabold dark:border-white/10"><span>Total</span><span>৳{(sel.bdt * wqty).toLocaleString()} · ${(sel.usd * wqty).toFixed(2)}</span></div>
+                    </div>
+                    <p className="mt-2 text-xs text-slate-500">Crypto payment (USDT/BTC shoho 300+ coin) — payment confirm holei proxy auto-delivery My Order page-e.</p>
+                  </div>
+                </>
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-4 dark:border-white/10">
+              <button onClick={() => step > 1 ? setStep(step - 1) : setWizard(false)}
+                className="rounded-full border border-slate-300 px-6 py-2.5 font-extrabold dark:border-white/20">Back</button>
+              {step < 3 ? (
+                <button onClick={() => setStep(step + 1)} className="rounded-full bg-emerald-700 px-7 py-2.5 font-extrabold text-white hover:bg-emerald-800">
+                  {step === 1 ? "Configure →" : "Select Plan →"}
+                </button>
+              ) : (
+                <button onClick={() => pay(sel.usd * wqty, `${sel.family} Mobile IP ${sel.duration} ${state} x${wqty} [pkg:${sel.id}]`)}
+                  className="rounded-full bg-emerald-700 px-7 py-2.5 font-extrabold text-white hover:bg-emerald-800">
+                  🔒 Activate Proxy — ${(sel.usd * wqty).toFixed(2)}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+</main>
   );
 }
