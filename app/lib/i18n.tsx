@@ -15,6 +15,7 @@ const STRINGS: Record<string, { en: string; bn: string }> = {
   "nav.activation": { en: "Activation", bn: "অ্যাক্টিভেশন" },
   "nav.help": { en: "Help", bn: "হেল্প" },
   "nav.zip": { en: "ZIP Finder", bn: "ZIP খুঁজুন" },
+  "nav.proxy": { en: "Proxy", bn: "প্রক্সি" },
   "nav.blog": { en: "Blog", bn: "ব্লগ" },
   "nav.faq": { en: "FAQ", bn: "জিজ্ঞাসা" },
   "nav.contact": { en: "Contact", bn: "যোগাযোগ" },

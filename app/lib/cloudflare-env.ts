@@ -56,6 +56,8 @@ export interface WorkerEnv {
   GOOGLE_CLIENT_ID?: string;
   /** Google OAuth client secret (v18) — set as a Worker secret. */
   GOOGLE_CLIENT_SECRET?: string;
+  /** Proxy supplier API key — Worker secret only, never in repo. */
+  PROXY_SELLER_KEY?: string;
 }
 
 /**
