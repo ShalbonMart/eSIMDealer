@@ -21,6 +21,8 @@ export default [
   route("api/admin", "routes/api.admin.ts"),
   route("order", "routes/order.tsx"),
   route("api/order", "routes/api.order.ts"),
+  route("dashboard", "routes/dashboard.tsx"),
+  route("api/myorders", "routes/api.myorders.ts"),
   route("manifest.webmanifest", "routes/manifest.ts"),
   route("checkout", "routes/checkout.tsx"),
   route("i/:token", "routes/inbox.tsx"),
