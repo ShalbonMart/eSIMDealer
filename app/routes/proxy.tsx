@@ -1,0 +1,128 @@
+import { Globe, ShieldCheck, Zap } from "lucide-react";
+import * as React from "react";
+import type { Route } from "./+types/proxy";
+import { useLang } from "~/lib/i18n";
+
+export function meta({}: Route.MetaArgs) {
+  return [
+    { title: "Buy Proxy — USA ISP, IPv4, Mobile Proxy — eSIMDealer.net" },
+    { property: "og:url", content: "https://esimdealer.net/proxy" },
+    { tagName: "link", rel: "canonical", href: "https://esimdealer.net/proxy" },
+  ];
+}
+
+const TYPES = [
+  { id: "isp", en: "ISP Proxy", bn: "ISP প্রক্সি", descEn: "Real residential ISP IP — best for accounts", descBn: "আসল ISP IP — অ্যাকাউন্টের জন্য সেরা" },
+  { id: "ipv4", en: "IPv4 Proxy", bn: "IPv4 প্রক্সি", descEn: "Fast datacenter IPv4, HTTP/SOCKS5", descBn: "দ্রুত IPv4, HTTP/SOCKS5" },
+  { id: "mobile", en: "Mobile Proxy", bn: "মোবাইল প্রক্সি", descEn: "Real mobile carrier IP", descBn: "আসল মোবাইল ক্যারিয়ার IP" },
+  { id: "ipv6", en: "IPv6 Proxy", bn: "IPv6 প্রক্সি", descEn: "Budget IPv6 proxy", descBn: "সাশ্রয়ী IPv6 প্রক্সি" },
+] as const;
+
+interface Ref { countries: { id: string; name: string }[]; periods: { id: string; name: string }[] }
+
+export default function ProxyPage() {
+  const { lang } = useLang();
+  const bn = lang === "bn";
+  const [type, setType] = React.useState<string>("isp");
+  const [ref, setRef] = React.useState<Ref | null>(null);
+  const [country, setCountry] = React.useState("USA");
+  const [period, setPeriod] = React.useState("1m");
+  const [qty, setQty] = React.useState(1);
+  const [price, setPrice] = React.useState<{ usd: number; bdt: number } | null>(null);
+  const [loading, setLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    setRef(null);
+    fetch(`/api/proxy?type=${type}`).then((r) => r.json()).then((d: Ref) => {
+      setRef(d);
+      if (!d.countries.some((c) => c.id === country)) setCountry(d.countries[0]?.id ?? "USA");
+    }).catch(() => setRef({ countries: [], periods: [] }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [type]);
+
+  React.useEffect(() => {
+    setLoading(true);
+    const t = setTimeout(() => {
+      fetch("/api/proxy", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type, countryId: country, periodId: period, quantity: qty }),
+      }).then((r) => r.json()).then((d) => {
+        setPrice(d.priceUSD ? { usd: d.priceUSD, bdt: d.priceBDT } : null);
+      }).catch(() => setPrice(null)).finally(() => setLoading(false));
+    }, 350);
+    return () => clearTimeout(t);
+  }, [type, country, period, qty]);
+
+  const typeName = TYPES.find((t) => t.id === type)?.en ?? type;
+  const countryName = ref?.countries.find((c) => c.id === country)?.name ?? country;
+  const periodName = ref?.periods.find((p) => p.id === period)?.name ?? period;
+  const orderText = encodeURIComponent(
+    `Hello! I want to buy proxy:\nType: ${typeName}\nCountry: ${countryName}\nPeriod: ${periodName}\nQuantity: ${qty}\nPrice: ${price ? `৳${price.bdt} (≈$${price.usd})` : ""}`,
+  );
+
+  const selectCls = "w-full rounded-xl border border-default-200 bg-content1 px-3 py-2.5 text-sm outline-none focus:border-primary";
+
+  return (
+    <main className="mx-auto w-full max-w-3xl px-4 py-8">
+      <div className="mb-6 text-center">
+        <h1 className="text-2xl font-bold sm:text-3xl">{bn ? "প্রক্সি কিনুন" : "Buy Proxy"}</h1>
+        <p className="mt-2 text-sm text-default-500">
+          {bn ? "USA ISP, IPv4 ও মোবাইল প্রক্সি — পেমেন্টের পর সাথে সাথে ডেলিভারি" : "USA ISP, IPv4 & Mobile proxies — instant delivery after payment"}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        {TYPES.map((t) => (
+          <button key={t.id} onClick={() => setType(t.id)}
+            className={`rounded-2xl border p-4 text-left transition ${type === t.id ? "border-primary bg-primary/10" : "border-default-200 bg-content1 hover:border-primary/50"}`}>
+            <Globe className="mb-2 h-5 w-5 text-primary" />
+            <div className="font-semibold">{bn ? t.bn : t.en}</div>
+            <div className="mt-1 text-xs text-default-500">{bn ? t.descBn : t.descEn}</div>
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-5 grid gap-4 rounded-2xl border border-default-200 bg-content1 p-5 sm:grid-cols-3">
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-medium text-default-500">{bn ? "দেশ" : "Country"}</span>
+          <select className={selectCls} value={country} onChange={(e) => setCountry(e.target.value)}>
+            {(ref?.countries ?? [{ id: "USA", name: "USA" }]).map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-medium text-default-500">{bn ? "মেয়াদ" : "Period"}</span>
+          <select className={selectCls} value={period} onChange={(e) => setPeriod(e.target.value)}>
+            {(ref?.periods ?? [{ id: "1m", name: "1 month" }]).map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-medium text-default-500">{bn ? "পরিমাণ" : "Quantity"}</span>
+          <input type="number" min={1} max={100} className={selectCls} value={qty}
+            onChange={(e) => setQty(Math.min(100, Math.max(1, Number(e.target.value) || 1)))} />
+        </label>
+      </div>
+
+      <div className="mt-5 flex flex-col items-center gap-3 rounded-2xl border border-default-200 bg-content1 p-5">
+        <div className="text-center">
+          <div className="text-xs text-default-500">{bn ? "মোট দাম" : "Total price"}</div>
+          <div className="text-3xl font-bold">
+            {loading ? "…" : price ? `৳${price.bdt.toLocaleString()}` : "—"}
+          </div>
+          {price && !loading && <div className="text-sm text-default-500">≈ ${price.usd.toFixed(2)} USD</div>}
+        </div>
+        <a href={`https://wa.me/8801337407497?text=${orderText}`} target="_blank" rel="noreferrer"
+          className="w-full rounded-xl bg-[#25D366] px-6 py-3 text-center font-semibold text-white transition hover:opacity-90 sm:w-auto">
+          {bn ? "WhatsApp-এ অর্ডার করুন" : "Order on WhatsApp"}
+        </a>
+        <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-default-500">
+          <span className="inline-flex items-center gap-1"><Zap className="h-3.5 w-3.5" />{bn ? "সাথে সাথে ডেলিভারি" : "Instant delivery"}</span>
+          <span className="inline-flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" />{bn ? "HTTP / SOCKS5 সাপোর্ট" : "HTTP / SOCKS5 supported"}</span>
+        </div>
+      </div>
+    </main>
+  );
+}
