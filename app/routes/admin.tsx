@@ -13,6 +13,7 @@ interface Order {
 
 export default function AdminPage() {
   const [orders, setOrders] = React.useState<Order[] | null>(null);
+  const [topups, setTopups] = React.useState<any[]>([]);
   const [error, setError] = React.useState("");
   const [details, setDetails] = React.useState<Record<string, string>>({});
   const [manualDesc, setManualDesc] = React.useState("");
@@ -24,7 +25,7 @@ export default function AdminPage() {
     fetch("/api/admin").then(async (r) => {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { setError("Admin only — mamunkhan333089@gmail.com diye login koro (menu theke)."); setOrders([]); }
-      else setOrders(d.orders ?? []);
+      else { setOrders(d.orders ?? []); setTopups(d.topups ?? []); }
     }).catch(() => setOrders([]));
   }, []);
   React.useEffect(load, [load]);
@@ -116,6 +117,25 @@ export default function AdminPage() {
           <input className={`${inputCls} w-28`} placeholder="USD" type="number" value={manualAmt} onChange={(e) => setManualAmt(e.target.value)} />
           <button onClick={addManual} className="rounded-2xl bg-green-500 px-5 py-2.5 font-extrabold text-white hover:brightness-110">Add Order</button>
         </div>
+
+        {topups.filter((tp) => tp.status === "pending").length > 0 && (
+          <div className="mt-5 rounded-3xl border border-amber-300 bg-amber-50 p-4 dark:bg-amber-950/30">
+            <h2 className="font-extrabold">💰 Wallet Topup Requests</h2>
+            <div className="mt-3 space-y-2">
+              {topups.filter((tp) => tp.status === "pending").map((tp) => (
+                <div key={tp.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white p-3 text-sm dark:bg-neutral-900">
+                  <span><b>৳{tp.amount_bdt}</b> · {tp.method} · {tp.trx} · {tp.email}</span>
+                  <span className="flex gap-2">
+                    <button className="rounded-full bg-green-600 px-4 py-1.5 font-extrabold text-white"
+                      onClick={async () => { await fetch("/api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topupId: tp.id, topupAction: "approve" }) }); load(); }}>Approve</button>
+                    <button className="rounded-full bg-red-100 px-4 py-1.5 font-extrabold text-red-600"
+                      onClick={async () => { await fetch("/api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topupId: tp.id, topupAction: "reject" }) }); load(); }}>Reject</button>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl font-extrabold">Orders</h1>

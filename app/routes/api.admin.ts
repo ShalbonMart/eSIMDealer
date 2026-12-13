@@ -2,6 +2,7 @@ import type { Route } from "./+types/api.admin";
 import { workerEnvContext } from "~/lib/cloudflare-env";
 import { getCurrentUser } from "~/lib/auth";
 import { autoDeliverSilver } from "~/lib/sp5";
+import { ensureWalletTables } from "./api.wallet";
 
 const ADMIN_EMAILS = ["mamunkhan333089@gmail.com"];
 
@@ -29,7 +30,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
      LEFT JOIN deliveries d ON d.order_id = o.order_id
      ORDER BY o.created_at DESC LIMIT 100`,
   ).all();
-  return Response.json({ orders: rows.results ?? [] });
+  await ensureWalletTables(env.DB);
+  const topups = await env.DB.prepare("SELECT * FROM topups ORDER BY id DESC LIMIT 50").all();
+  return Response.json({ orders: rows.results ?? [], topups: topups.results ?? [] });
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -38,8 +41,22 @@ export async function action({ request, context }: Route.ActionArgs) {
   if (!env.DB) return Response.json({ error: "no db" }, { status: 500 });
   await ensure(env.DB);
   const body = (await request.json().catch(() => ({}))) as {
-    orderId?: string; details?: string; amountUSD?: number; description?: string;
+    orderId?: string; details?: string; amountUSD?: number; description?: string; topupId?: number; topupAction?: string;
   };
+  if (body.topupId && body.topupAction) {
+    await ensureWalletTables(env.DB);
+    const tp = await env.DB.prepare("SELECT * FROM topups WHERE id=? AND status='pending'").bind(body.topupId)
+      .first<{ email: string; amount_bdt: number }>();
+    if (!tp) return Response.json({ error: "topup not pending" }, { status: 400 });
+    if (body.topupAction === "approve") {
+      await env.DB.prepare("UPDATE topups SET status='approved' WHERE id=?").bind(body.topupId).run();
+      await env.DB.prepare("INSERT INTO wallets (email, balance_bdt) VALUES (?,?) ON CONFLICT(email) DO UPDATE SET balance_bdt=balance_bdt+excluded.balance_bdt")
+        .bind(tp.email, tp.amount_bdt).run();
+    } else {
+      await env.DB.prepare("UPDATE topups SET status='rejected' WHERE id=?").bind(body.topupId).run();
+    }
+    return Response.json({ ok: true });
+  }
   // Manual order (WhatsApp sale) creation
   if (body.description && body.amountUSD) {
     const orderId = `manual-${Date.now()}`;
