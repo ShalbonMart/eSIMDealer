@@ -10,7 +10,14 @@ import { resolveInitialLocalPart } from "~/lib/current-address";
  * SAME address). First visit: generate one and Set-Cookie it.
  */
 export async function loader({ request }: Route.LoaderArgs) {
-  if (new URL(request.url).hostname.startsWith("proxy.")) throw redirect("/proxy");
+  const host = new URL(request.url).hostname;
+  const sub: Record<string, string> = {
+    "proxy.": "/proxy", "activation.": "/activation", "shop.": "/shop",
+    "blog.": "/blog", "help.": "/help", "mail.": "/",
+  };
+  for (const [prefix, path] of Object.entries(sub)) {
+    if (host.startsWith(prefix) && path !== "/") throw redirect(path);
+  }
   const { localPart, setCookie } = resolveInitialLocalPart(request);
   if (setCookie) {
     return data({ initialLocalPart: localPart }, { headers: { "Set-Cookie": setCookie } });
