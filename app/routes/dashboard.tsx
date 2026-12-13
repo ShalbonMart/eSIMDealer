@@ -21,6 +21,12 @@ export default function DashboardPage() {
   const [orders, setOrders] = React.useState<Order[] | null>(null);
   const [email, setEmail] = React.useState("");
   const [filter, setFilter] = React.useState("all");
+  const [wallet, setWallet] = React.useState<{ balance: number; bkash: string; topups: any[] } | null>(null);
+  const [topAmt, setTopAmt] = React.useState("");
+  const [topTrx, setTopTrx] = React.useState("");
+  const [topMethod, setTopMethod] = React.useState("bkash");
+  const loadWallet = () => fetch("/api/wallet").then((r) => r.ok ? r.json() : null).then(setWallet).catch(() => {});
+  React.useEffect(() => { loadWallet(); }, []);
   React.useEffect(() => {
     fetch("/api/myorders").then(async (r) => {
       const d = await r.json().catch(() => ({}));
@@ -69,6 +75,38 @@ export default function DashboardPage() {
               <div className="mt-1 text-xs font-semibold text-default-500">{l}</div>
             </div>
           ))}
+        </div>
+
+        <div className="mt-5 rounded-3xl border border-default-200 bg-content1 p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider text-default-500">Wallet Balance</div>
+              <div className="text-3xl font-extrabold text-green-600">৳{(wallet?.balance ?? 0).toLocaleString()}</div>
+            </div>
+            <div className="text-sm text-default-500">bKash / Nagad Send Money: <b className="text-foreground">{wallet?.bkash ?? "01337407497"}</b></div>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <select value={topMethod} onChange={(e) => setTopMethod(e.target.value)} className="rounded-2xl border border-default-200 bg-content1 px-3 py-2.5 font-bold">
+              <option value="bkash">bKash</option><option value="nagad">Nagad</option>
+            </select>
+            <input value={topAmt} onChange={(e) => setTopAmt(e.target.value)} type="number" placeholder="Amount ৳" className="w-32 rounded-2xl border border-default-200 px-3 py-2.5 font-semibold outline-none focus:border-green-400" />
+            <input value={topTrx} onChange={(e) => setTopTrx(e.target.value)} placeholder="Transaction ID" className="min-w-44 flex-1 rounded-2xl border border-default-200 px-3 py-2.5 font-semibold uppercase outline-none focus:border-green-400" />
+            <button className="rounded-2xl bg-green-600 px-5 py-2.5 font-extrabold text-white hover:brightness-110"
+              onClick={async () => {
+                const r = await fetch("/api/wallet", { method: "POST", headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ amount: Number(topAmt), trx: topTrx, method: topMethod }) });
+                const d = await r.json().catch(() => ({}));
+                alert(d.ok ? "Topup request pathano hoyeche ✅ Admin approve korlei balance jog hobe." : (d.error ?? "Failed"));
+                if (d.ok) { setTopAmt(""); setTopTrx(""); loadWallet(); }
+              }}>Add Balance</button>
+          </div>
+          {(wallet?.topups ?? []).length > 0 && (
+            <div className="mt-3 space-y-1 text-sm text-default-500">
+              {wallet!.topups.slice(0, 5).map((tp: any) => (
+                <div key={tp.id} className="flex justify-between"><span>{tp.method} · {tp.trx}</span><span>৳{tp.amount_bdt} · <b>{tp.status}</b></span></div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
