@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import type { Route } from "./+types/proxy";
 import { useLang } from "~/lib/i18n";
 import catalog from "~/lib/sp5-catalog.json";
-import { Button, Card, Chip, Input } from "@heroui/react";
+import { Badge, Button } from "~/components/ui";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -95,9 +95,9 @@ export default function ProxyPage() {
         <div className="pointer-events-none absolute -bottom-20 left-1/3 h-56 w-56 rounded-full bg-green-500/20 blur-3xl" />
         <div className="relative grid gap-8 p-6 sm:p-10 ">
           <div className="flex flex-col justify-center">
-            <Chip color="success" variant="soft" size="sm" className="w-fit font-bold">
+            <Badge className="w-fit border-green-400/40 bg-green-500/15 text-green-300">
               {bn ? "আসল USA মোবাইল নেটওয়ার্ক" : "Real USA Mobile Network"}
-            </Chip>
+            </Badge>
             <h1 className="mt-4 text-4xl font-extrabold leading-[1.05] sm:text-5xl">
               <span className="text-green-400">Mega Bump</span> Proxy
             </h1>
