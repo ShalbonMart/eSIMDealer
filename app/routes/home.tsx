@@ -1,4 +1,4 @@
-import { data } from "react-router";
+import { data, redirect } from "react-router";
 import type { Route } from "./+types/home";
 import { FaqSection, HomeSections } from "~/components/home-sections";
 import { TempMailApp } from "~/components/tempmail";
@@ -10,6 +10,7 @@ import { resolveInitialLocalPart } from "~/lib/current-address";
  * SAME address). First visit: generate one and Set-Cookie it.
  */
 export async function loader({ request }: Route.LoaderArgs) {
+  if (new URL(request.url).hostname.startsWith("proxy.")) throw redirect("/proxy");
   const { localPart, setCookie } = resolveInitialLocalPart(request);
   if (setCookie) {
     return data({ initialLocalPart: localPart }, { headers: { "Set-Cookie": setCookie } });
