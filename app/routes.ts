@@ -4,10 +4,7 @@ import { index, route } from "@react-router/dev/routes";
 export default [
   index("routes/home.tsx"),
   route("manifest.webmanifest", "routes/manifest.ts"),
-  route("dashboard", "routes/dashboard.tsx"),
-  route("api/myorders", "routes/api.myorders.ts"),
-  route("api/wallet", "routes/api.wallet.ts"),
-  route("i/:token", "routes/inbox.tsx"),
+    route("i/:token", "routes/inbox.tsx"),
   route("login", "routes/login.tsx"),
   route("signup", "routes/signup.tsx"),
   route("forgot-password", "routes/forgot-password.tsx"),
