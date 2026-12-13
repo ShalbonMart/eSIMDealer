@@ -130,14 +130,6 @@ export function LangToggle() {
 
 const NAV = [
   { to: "/", labelKey: "nav.home", icon: Home, end: true },
-  { to: "/shop", labelKey: "nav.shop", icon: ShoppingBag, end: false },
-  { to: "/activation", labelKey: "nav.activation", icon: Zap, end: false },
-  { to: "/help", labelKey: "nav.help", icon: LifeBuoy, end: false },
-  { to: "/zip", labelKey: "nav.zip", icon: MapPin, end: false },
-  { to: "/proxy", labelKey: "nav.proxy", icon: Globe, end: false },
-  { to: "/blog", labelKey: "nav.blog", icon: LayoutGrid, end: false },
-  { to: "/faq", labelKey: "nav.faq", icon: HelpCircle, end: false },
-  { to: "/contact", labelKey: "nav.contact", icon: Mail, end: false },
 ] as const;
 
 /**
@@ -329,35 +321,11 @@ export function Header() {
 
 export function Footer() {
   const { t } = useLang();
-  const cols: [string, [string, string][]][] = [
-    ["Services", [["Temp Mail", "https://mail.esimdealer.net"], ["Shop eSIM", "https://shop.esimdealer.net"], ["Activation", "https://activation.esimdealer.net"], ["Mega Bump Proxy", "https://proxy.esimdealer.net"]]],
-    ["Support", [["Help Center", "https://help.esimdealer.net"], ["Blog", "https://blog.esimdealer.net"], ["ZIP Finder", "/zip"], ["FAQ", "/faq"], ["Contact", "/contact"]]],
-    ["Company", [[t("footer.terms"), "/terms"], [t("footer.privacy"), "/privacy"], [t("footer.refund"), "/refund-policy"], ["Dashboard", "/dashboard"]]],
-  ];
   return (
-    <footer className="mt-16 border-t border-border bg-card">
-      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-5">
-        <div className="lg:col-span-2">
-          <p className="text-lg font-extrabold">
-            <span className="text-[#0b6ae0]">eSIM</span><span className="text-[#16a34a]">Dealer</span><span className="text-[#0b6ae0]">.net</span>
-          </p>
-          <p className="mt-2 max-w-sm text-sm text-muted-foreground">{t("footer.tag")}</p>
-          <p className="mt-3 text-xs text-muted-foreground">{t("footer.note")}</p>
-        </div>
-        {cols.map(([title, links]) => (
-          <nav key={title}>
-            <h3 className="text-sm font-semibold">{title}</h3>
-            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-              {links.map(([label, href]) => (
-                <li key={label}><a href={href} className="transition-colors hover:text-foreground">{label}</a></li>
-              ))}
-            </ul>
-          </nav>
-        ))}
-      </div>
-      <div className="border-t border-border py-4 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} eSIMDealer.net — All rights reserved.
-      </div>
+    <footer className="mt-16 border-t border-border py-8 text-center">
+      <p className="font-extrabold"><span className="text-[#0b6ae0]">eSIM</span><span className="text-[#16a34a]">Dealer</span><span className="text-[#0b6ae0]">.net</span></p>
+      <p className="mt-1 text-sm text-muted-foreground">{t("footer.tag")}</p>
+      <p className="mt-2 text-xs text-muted-foreground">© {new Date().getFullYear()} eSIMDealer.net</p>
     </footer>
   );
 }
