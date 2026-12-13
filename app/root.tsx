@@ -58,8 +58,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta property="og:description" content={OG_SHORT} />
         <meta property="og:url" content={`https://esimdealer.net${pathname}`} />
         <link rel="manifest" href={`/manifest.webmanifest?start=${encodeURIComponent(pathname)}`} />
-        <meta property="og:image" content="https://esimdealer.net/og-banner-v3.png" />
-        <meta property="og:image:secure_url" content="https://esimdealer.net/og-banner-v3.png" />
+        <meta property="og:image" content="https://mail.esimdealer.net/og-banner-v4.png" />
+        <meta property="og:image:secure_url" content="https://mail.esimdealer.net/og-banner-v4.png" />
         <meta property="og:image:type" content="image/png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
@@ -67,7 +67,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={OG_TITLE} />
         <meta name="twitter:description" content={OG_SHORT} />
-        <meta name="twitter:image" content="https://esimdealer.net/og-banner-v3.png" />
+        <meta name="twitter:image" content="https://mail.esimdealer.net/og-banner-v4.png" />
         <Meta />
         <Links />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
