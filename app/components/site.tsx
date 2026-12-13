@@ -329,31 +329,35 @@ export function Header() {
 
 export function Footer() {
   const { t } = useLang();
+  const cols: [string, [string, string][]][] = [
+    ["Services", [["Temp Mail", "https://mail.esimdealer.net"], ["Shop eSIM", "https://shop.esimdealer.net"], ["Activation", "https://activation.esimdealer.net"], ["Mega Bump Proxy", "https://proxy.esimdealer.net"]]],
+    ["Support", [["Help Center", "https://help.esimdealer.net"], ["Blog", "https://blog.esimdealer.net"], ["ZIP Finder", "/zip"], ["FAQ", "/faq"], ["Contact", "/contact"]]],
+    ["Company", [[t("footer.terms"), "/terms"], [t("footer.privacy"), "/privacy"], [t("footer.refund"), "/refund-policy"], ["Dashboard", "/dashboard"]]],
+  ];
   return (
-    <footer className="mx-auto w-full max-w-6xl px-4 pb-8 pt-2 text-center sm:px-6">
-      <p className="text-sm font-semibold text-[#33567d] dark:text-[#9db8d4]">
-        <span className="font-extrabold">
-          <span className="text-[#0b6ae0] dark:text-[#5ea9fb]">eSIM</span>
-          <span className="text-[#16a34a]">Dealer</span>
-          <span className="text-[#0b6ae0] dark:text-[#5ea9fb]">.net</span>
-        </span>{" "}
-        — {t("footer.tag")}
-      </p>
-      <p className="mt-1 text-xs text-[#5b7292] dark:text-[#7d9cbd]">
-        {t("footer.note")} ©{" "}
-        {new Date().getFullYear()} eSIMDealer.net
-      </p>
-      <nav className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs font-semibold text-[#33567d] dark:text-[#9db8d4]">
-        <Link to="/terms" className="hover:text-[#0b6ae0] hover:underline">
-          {t("footer.terms")}
-        </Link>
-        <Link to="/privacy" className="hover:text-[#0b6ae0] hover:underline">
-          {t("footer.privacy")}
-        </Link>
-        <Link to="/refund-policy" className="hover:text-[#0b6ae0] hover:underline">
-          {t("footer.refund")}
-        </Link>
-      </nav>
+    <footer className="mt-16 border-t border-border bg-card">
+      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-5">
+        <div className="lg:col-span-2">
+          <p className="text-lg font-extrabold">
+            <span className="text-[#0b6ae0]">eSIM</span><span className="text-[#16a34a]">Dealer</span><span className="text-[#0b6ae0]">.net</span>
+          </p>
+          <p className="mt-2 max-w-sm text-sm text-muted-foreground">{t("footer.tag")}</p>
+          <p className="mt-3 text-xs text-muted-foreground">{t("footer.note")}</p>
+        </div>
+        {cols.map(([title, links]) => (
+          <nav key={title}>
+            <h3 className="text-sm font-semibold">{title}</h3>
+            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+              {links.map(([label, href]) => (
+                <li key={label}><a href={href} className="transition-colors hover:text-foreground">{label}</a></li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
+      <div className="border-t border-border py-4 text-center text-xs text-muted-foreground">
+        © {new Date().getFullYear()} eSIMDealer.net — All rights reserved.
+      </div>
     </footer>
   );
 }
