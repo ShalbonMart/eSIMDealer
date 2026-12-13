@@ -325,7 +325,13 @@ export function Footer() {
     <footer className="mt-16 border-t border-border py-8 text-center">
       <p className="font-extrabold"><span className="text-[#0b6ae0]">eSIM</span><span className="text-[#16a34a]">Dealer</span><span className="text-[#0b6ae0]">.net</span></p>
       <p className="mt-1 text-sm text-muted-foreground">{t("footer.tag")}</p>
-      <p className="mt-2 text-xs text-muted-foreground">© {new Date().getFullYear()} eSIMDealer.net</p>
+      <div className="mt-4 flex flex-wrap justify-center gap-2 text-sm font-bold">
+        <a href="https://esimdealer.net" className="rounded-full bg-[#0b6ae0] px-4 py-2 text-white">← eSIMDealer.net Home</a>
+        <a href="https://esimdealer.net/proxy" className="rounded-full border border-border px-4 py-2">USA Proxy</a>
+        <a href="https://esimdealer.net/esim" className="rounded-full border border-border px-4 py-2">eSIM Shop</a>
+        <a href="https://esimdealer.net/dashboard" className="rounded-full border border-border px-4 py-2">Dashboard</a>
+      </div>
+      <p className="mt-3 text-xs text-muted-foreground">© {new Date().getFullYear()} eSIMDealer.net</p>
     </footer>
   );
 }
