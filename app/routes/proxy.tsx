@@ -178,53 +178,6 @@ export default function ProxyPage() {
         </div>
       </section>
 
-      <section className="mt-12 overflow-hidden rounded-[2rem] bg-[#020b1f] p-6 text-white shadow-2xl ring-1 ring-cyan-400/30 sm:p-8">
-        <h2 className="text-2xl font-extrabold">ISP · IPv4 · IPv6 Proxy</h2>
-        <p className="mt-1 text-sm text-slate-300">{bn ? "দেশ, মেয়াদ, পরিমাণ বেছে নিন — দাম সাথে সাথে দেখাবে।" : "Pick country, period and quantity — price updates instantly."}</p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          {ISP_TYPES.map((t) => (
-            <button key={t.id} onClick={() => setIspType(t.id)}
-              className={`rounded-3xl p-5 text-left ring-1 transition ${ispType === t.id ? "bg-green-500/15 ring-green-400" : "bg-white/[0.06] ring-white/15 hover:ring-cyan-300/60"}`}>
-              <div className="text-3xl">{t.icon}</div>
-              <div className="mt-2 font-extrabold">{bn ? t.bn : t.en}</div>
-              <div className="text-sm text-slate-300">{bn ? t.d[1] : t.d[0]}</div>
-            </button>
-          ))}
-        </div>
-        <div className="mt-5 grid gap-4 sm:grid-cols-3">
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-cyan-300">{bn ? "দেশ" : "Country"}</span>
-            <select className={selectCls} value={country} onChange={(e) => setCountry(e.target.value)}>
-              {(ref?.countries ?? [{ id: "USA", name: "USA" }]).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-cyan-300">{bn ? "মেয়াদ" : "Period"}</span>
-            <select className={selectCls} value={period} onChange={(e) => setPeriod(e.target.value)}>
-              {(ref?.periods ?? [{ id: "1m", name: "1 Month" }]).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-cyan-300">{bn ? "পরিমাণ" : "Quantity"}</span>
-            <div className="flex items-center gap-2">
-              <button onClick={() => setQty(Math.max(1, qty - 1))} className="h-10 w-10 rounded-xl bg-white/10 font-bold hover:bg-white/20">−</button>
-              <span className="min-w-10 text-center font-extrabold">{qty}</span>
-              <button onClick={() => setQty(Math.min(100, qty + 1))} className="h-10 w-10 rounded-xl bg-white/10 font-bold hover:bg-white/20">+</button>
-            </div>
-          </label>
-        </div>
-        <div className="mt-6 flex flex-wrap items-end justify-between gap-4 border-t border-white/10 pt-5">
-          <div>
-            <div className="text-xs text-slate-400">{bn ? "মোট দাম" : "Total price"}</div>
-            <div className="text-4xl font-extrabold text-green-400">{loading ? "…" : price ? `৳${price.bdt.toLocaleString()}` : "—"}</div>
-            {price && !loading && <div className="text-sm text-slate-400">≈ ${price.usd.toFixed(2)} USD</div>}
-          </div>
-          <button disabled={!price} onClick={() => price && pay(price.usd, `Proxy ${ispType} ${country} ${period} x${qty}`)}
-            className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-green-500 to-emerald-500 px-7 py-3.5 font-extrabold text-white shadow-lg shadow-green-500/30 transition hover:brightness-110 disabled:opacity-50">
-            <CreditCard className="h-5 w-5" /> {bn ? "ক্রিপ্টো দিয়ে কিনুন" : "Buy with Crypto"}
-          </button>
-        </div>
-      </section>
 
       <section className="mt-12 grid gap-4 md:grid-cols-3">
         {[
