@@ -56,7 +56,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta property="og:site_name" content="eSIMDealer.net" />
         <meta property="og:title" content={OG_TITLE} />
         <meta property="og:description" content={OG_SHORT} />
-        <meta property="og:url" content={`https://esimdealer.net${pathname}`} />
+        <meta property="og:url" content={`https://mail.esimdealer.net${pathname}`} />
         <link rel="manifest" href={`/manifest.webmanifest?start=${encodeURIComponent(pathname)}`} />
         <meta property="og:image" content="https://mail.esimdealer.net/og-banner-v4.png" />
         <meta property="og:image:secure_url" content="https://mail.esimdealer.net/og-banner-v4.png" />
