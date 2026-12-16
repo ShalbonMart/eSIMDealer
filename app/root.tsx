@@ -56,10 +56,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta property="og:site_name" content="eSIMDealer.net" />
         <meta property="og:title" content={OG_TITLE} />
         <meta property="og:description" content={OG_SHORT} />
-        <meta property="og:url" content={`https://mail.esimdealer.net${pathname}`} />
+        <meta property="og:url" content="https://mail.esimdealer.net/" />
         <link rel="manifest" href={`/manifest.webmanifest?start=${encodeURIComponent(pathname)}`} />
-        <meta property="og:image" content="https://mail.esimdealer.net/og-banner-v4.png" />
-        <meta property="og:image:secure_url" content="https://mail.esimdealer.net/og-banner-v4.png" />
+        <meta property="og:image" content="https://mail.esimdealer.net/og-banner-v5.png" />
+        <meta property="og:image:secure_url" content="https://mail.esimdealer.net/og-banner-v5.png" />
         <meta property="og:image:type" content="image/png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
@@ -67,7 +67,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={OG_TITLE} />
         <meta name="twitter:description" content={OG_SHORT} />
-        <meta name="twitter:image" content="https://mail.esimdealer.net/og-banner-v4.png" />
+        <meta name="twitter:image" content="https://mail.esimdealer.net/og-banner-v5.png" />
         <Meta />
         <Links />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
