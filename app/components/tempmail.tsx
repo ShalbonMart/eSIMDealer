@@ -91,6 +91,13 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
+/* WhatsApp/Messenger cache link previews per exact URL — a failed first
+   fetch sticks as "no preview". Appending a fresh ?v=<timestamp> to every
+   copied link makes each share a new URL, so the OG banner always loads. */
+function withCacheBust(link: string): string {
+  return `${link}${link.includes("?") ? "&" : "?"}v=${Date.now()}`;
+}
+
 const EMAIL_FLUID_CSS = [
   "html,body{margin:0!important;padding:0!important;min-width:0!important}",
   "*{max-width:100%!important;min-width:0!important;box-sizing:border-box}",
@@ -594,7 +601,7 @@ export function TempMailApp({
   };
 
   const onSaveLink = async () => {
-    const link = `${window.location.origin}${privateLinkFor(localPart)}`;
+    const link = withCacheBust(`${window.location.origin}${privateLinkFor(localPart)}`);
     if (await copyText(link)) {
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 2500);
@@ -1265,7 +1272,7 @@ export function TempMailApp({
                                   const ok = await setPublicAccess(item.address, next);
                                   setPublicBusy(null);
                                   if (ok && next) {
-                                    const link = `${window.location.origin}${privateLinkFor(local)}`;
+                                    const link = withCacheBust(`${window.location.origin}${privateLinkFor(local)}`);
                                     if (await copyText(link)) {
                                       setCopiedPublicFor(item.address);
                                       setTimeout(() => setCopiedPublicFor(null), 1800);
