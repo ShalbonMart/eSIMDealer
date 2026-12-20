@@ -447,7 +447,6 @@ export function TempMailApp({
   const [unsaveBusy, setUnsaveBusy] = React.useState<string | null>(null);
   const [bulkText, setBulkText] = React.useState("");
   const [savedSearch, setSavedSearch] = React.useState("");
-  const [msgSearch, setMsgSearch] = React.useState("");
   const [bulkBusy, setBulkBusy] = React.useState(false);
   const [bulkResult, setBulkResult] = React.useState("");
   const bulkTokens = bulkText.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
@@ -834,12 +833,6 @@ export function TempMailApp({
             </p>
           </div>
         ) : (
-          <>
-          <div className="relative z-0 border-b border-[#eef5fd] bg-white px-4 py-3 dark:border-[#14304f] dark:bg-[#0c2542] sm:px-5">
-            <input value={msgSearch} onChange={(e) => setMsgSearch(e.target.value)}
-              placeholder="Search mail by sender or subject…" aria-label="Search mail"
-              className="h-11 w-full rounded-xl border border-[#d5e5f6] bg-white px-3 text-sm text-[#0a2a52] caret-[#0b6ae0] placeholder:text-[#7d93af] outline-none focus:border-[#0b6ae0] dark:border-[#1d4066] dark:bg-[#0c2542] dark:text-white dark:caret-white dark:placeholder:text-[#7d9cbd]" />
-          </div>
           <div className="grid lg:grid-cols-[380px_1fr]">
             {/* Message list — on phones an open message replaces the list
                 (the reader has its own Back button); side-by-side on lg. */}
@@ -849,7 +842,7 @@ export function TempMailApp({
                 selectedId !== null && "hidden lg:block",
               )}
             >
-              {messages.filter((m) => { const q = msgSearch.trim().toLowerCase(); return !q || m.from.toLowerCase().includes(q) || m.subject.toLowerCase().includes(q) || (m.snippet ?? "").toLowerCase().includes(q); }).map((m) => {
+              {messages.map((m) => {
                 const sender = parseSender(m.from);
                 const isRead = readIds.has(m.id);
                 return (
@@ -994,7 +987,6 @@ export function TempMailApp({
               )}
             </div>
           </div>
-          </>
         )}
       </section>
 
