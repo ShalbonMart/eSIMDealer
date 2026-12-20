@@ -442,9 +442,31 @@ export function TempMailApp({
      While logged in, opened addresses auto-claim to the account, and
      the account's saved list appears inside the Change Email modal,
      next to the browser recents. */
-  const { user, saved, claimAddress, unclaimAddress, setPublicAccess } = useAuth();
+  const { user, saved, claimAddress, unclaimAddress, setPublicAccess, refreshSaved } = useAuth();
   const [claimedByOther, setClaimedByOther] = React.useState(false);
   const [unsaveBusy, setUnsaveBusy] = React.useState<string | null>(null);
+  const [bulkText, setBulkText] = React.useState("");
+  const [savedSearch, setSavedSearch] = React.useState("");
+  const [msgSearch, setMsgSearch] = React.useState("");
+  const [bulkBusy, setBulkBusy] = React.useState(false);
+  const [bulkResult, setBulkResult] = React.useState("");
+  const submitBulk = async () => {
+    if (!bulkText.trim()) return;
+    setBulkBusy(true); setBulkResult("");
+    try {
+      const res = await fetch("/api/addresses", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bulk: bulkText }) });
+      const data = (await res.json()) as { error?: string; claimed?: number; alreadyMine?: number; duplicates?: number; claimedByOtherCount?: number; invalidCount?: number; claimedByOther?: string[]; invalid?: string[] };
+      if (!res.ok) { setBulkResult(data.error ?? "Something went wrong. Try again."); return; }
+      const parts = [`${data.claimed ?? 0} claimed private`, `${data.alreadyMine ?? 0} already yours`];
+      if (data.duplicates) parts.push(`${data.duplicates} duplicates skipped`);
+      if (data.claimedByOtherCount) parts.push(`${data.claimedByOtherCount} already claimed by another account${data.claimedByOther?.length ? `: ${data.claimedByOther.join(", ")}` : ""}`);
+      if (data.invalidCount) parts.push(`${data.invalidCount} invalid${data.invalid?.length ? `: ${data.invalid.join(", ")}` : ""}`);
+      setBulkResult(parts.join(" · "));
+      setBulkText("");
+      void refreshSaved();
+    } catch { setBulkResult("Network error. Try again."); } finally { setBulkBusy(false); }
+  };
 
   /* ── Share / public access (v20) ────────────────────────────────
      A visitor who arrives with ?k=<token> gets read-only access to a
@@ -808,6 +830,12 @@ export function TempMailApp({
             </p>
           </div>
         ) : (
+          <>
+          <div className="border-b border-[#eef5fd] px-4 py-3 dark:border-[#14304f] sm:px-5">
+            <input value={msgSearch} onChange={(e) => setMsgSearch(e.target.value)}
+              placeholder="Search mail by sender or subject…" aria-label="Search mail"
+              className="h-11 w-full rounded-xl border border-[#d5e5f6] bg-white px-3 text-sm outline-none focus:border-[#0b6ae0] dark:border-[#1d4066] dark:bg-[#0c2542] dark:text-white" />
+          </div>
           <div className="grid lg:grid-cols-[380px_1fr]">
             {/* Message list — on phones an open message replaces the list
                 (the reader has its own Back button); side-by-side on lg. */}
@@ -817,7 +845,7 @@ export function TempMailApp({
                 selectedId !== null && "hidden lg:block",
               )}
             >
-              {messages.map((m) => {
+              {messages.filter((m) => { const q = msgSearch.trim().toLowerCase(); return !q || m.from.toLowerCase().includes(q) || m.subject.toLowerCase().includes(q) || (m.snippet ?? "").toLowerCase().includes(q); }).map((m) => {
                 const sender = parseSender(m.from);
                 const isRead = readIds.has(m.id);
                 return (
@@ -962,6 +990,7 @@ export function TempMailApp({
               )}
             </div>
           </div>
+          </>
         )}
       </section>
 
@@ -1188,13 +1217,35 @@ export function TempMailApp({
                       Saved to {user.email} — only you can open these inboxes, on any device.
                       Addresses you open while logged in are saved automatically.
                     </p>
+                    <div className="mt-3 rounded-2xl bg-[#f2f8fe] p-3 ring-1 ring-[#e3eefc] dark:bg-[#0e2a4a] dark:ring-[#1d4066]">
+                      <p className="text-sm font-bold text-[#0a2a52] dark:text-white">Bulk add my addresses</p>
+                      <p className="mt-0.5 text-xs text-[#5b7292] dark:text-[#9db8d4]">Paste your addresses (one per line, or comma separated) or upload a .txt / .csv file. They become private to your account — nobody else can read them.</p>
+                      <textarea value={bulkText} onChange={(e) => setBulkText(e.target.value)} rows={4}
+                        placeholder={"name1@esimdealer.net\nname2@esimdealer.net"}
+                        className="mt-2 w-full rounded-xl border border-[#d5e5f6] bg-white px-3 py-2 text-sm outline-none focus:border-[#0b6ae0] dark:border-[#1d4066] dark:bg-[#0c2542] dark:text-white" />
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <label className="inline-flex h-10 cursor-pointer items-center rounded-xl bg-white px-3 text-sm font-bold text-[#0b6ae0] ring-1 ring-[#d5e5f6] dark:bg-[#0c2542] dark:ring-[#1d4066]">
+                          Upload .txt / .csv
+                          <input type="file" accept=".txt,.csv,text/plain,text/csv" className="hidden"
+                            onChange={async (e) => { const f = e.target.files?.[0]; if (f) setBulkText(await f.text()); e.target.value = ""; }} />
+                        </label>
+                        <button type="button" disabled={bulkBusy || !bulkText.trim()} onClick={() => void submitBulk()}
+                          className="h-10 rounded-xl bg-[#65a30d] px-4 text-sm font-bold text-white transition hover:brightness-105 disabled:opacity-50">
+                          {bulkBusy ? "Claiming…" : "Claim all as mine"}
+                        </button>
+                      </div>
+                      {bulkResult && <p role="status" className="mt-2 break-words text-sm font-semibold text-[#33567d] dark:text-[#cfe4fb]">{bulkResult}</p>}
+                    </div>
+                    <input value={savedSearch} onChange={(e) => setSavedSearch(e.target.value)}
+                      placeholder="Search my addresses…" aria-label="Search my addresses"
+                      className="mt-3 h-11 w-full rounded-xl border border-[#d5e5f6] bg-white px-3 text-sm outline-none focus:border-[#0b6ae0] dark:border-[#1d4066] dark:bg-[#0c2542] dark:text-white" />
                     {saved.length === 0 ? (
                       <p className="mt-2.5 rounded-2xl bg-[#f2f8fe] px-4 py-3 text-sm font-semibold text-[#33567d] ring-1 ring-[#e3eefc] dark:bg-[#0e2a4a] dark:text-[#cfe4fb] dark:ring-[#1d4066]">
                         No saved addresses yet — the address above is being saved to your account now.
                       </p>
                     ) : (
                       <ul className="mt-2.5 max-h-48 space-y-2 overflow-y-auto pr-0.5">
-                        {saved.map((item) => {
+                        {saved.filter((item) => item.address.toLowerCase().includes(savedSearch.trim().toLowerCase())).map((item) => {
                           const isCurrent = item.address === address;
                           const local = item.address.split("@")[0];
                           return (
