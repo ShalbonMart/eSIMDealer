@@ -838,7 +838,7 @@ export function TempMailApp({
           <div className="relative z-0 border-b border-[#eef5fd] bg-white px-4 py-3 dark:border-[#14304f] dark:bg-[#0c2542] sm:px-5">
             <input value={msgSearch} onChange={(e) => setMsgSearch(e.target.value)}
               placeholder="Search mail by sender or subject…" aria-label="Search mail"
-              className="h-11 w-full rounded-xl border border-[#d5e5f6] bg-white px-3 text-sm outline-none focus:border-[#0b6ae0] dark:border-[#1d4066] dark:bg-[#0c2542] dark:text-white" />
+              className="h-11 w-full rounded-xl border border-[#d5e5f6] bg-white px-3 text-sm text-[#0a2a52] caret-[#0b6ae0] placeholder:text-[#7d93af] outline-none focus:border-[#0b6ae0] dark:border-[#1d4066] dark:bg-[#0c2542] dark:text-white dark:caret-white dark:placeholder:text-[#7d9cbd]" />
           </div>
           <div className="grid lg:grid-cols-[380px_1fr]">
             {/* Message list — on phones an open message replaces the list
@@ -1062,7 +1062,7 @@ export function TempMailApp({
                     }}
                     onKeyDown={(e) => e.key === "Enter" && applyCustomName()}
                     placeholder="yourname"
-                    className="min-w-0 flex-1"
+                    className="min-w-0 flex-1 text-[#0a2a52] caret-[#0b6ae0] dark:text-white dark:caret-white"
                   />
                   <span className="flex shrink-0 items-center rounded-xl bg-[#eef5fd] px-2.5 text-[13px] font-bold text-[#33567d] ring-1 ring-[#d5e5f6] dark:bg-[#123258] dark:ring-[#1d4066] sm:px-3 sm:text-sm">
                     @{PRIMARY_TEMPMAIL_DOMAIN}
@@ -1226,7 +1226,7 @@ export function TempMailApp({
                       <p className="mt-0.5 text-xs text-[#5b7292] dark:text-[#9db8d4]">Paste your addresses (one per line, or comma separated) or upload a .txt / .csv file. They become private to your account — nobody else can read them.</p>
                       <textarea value={bulkText} onChange={(e) => setBulkText(e.target.value)} rows={4}
                         placeholder={"name1@esimdealer.net\nname2@esimdealer.net"}
-                        className="mt-2 w-full rounded-xl border border-[#d5e5f6] bg-white px-3 py-2 text-sm outline-none focus:border-[#0b6ae0] dark:border-[#1d4066] dark:bg-[#0c2542] dark:text-white" />
+                        className="mt-2 w-full rounded-xl border border-[#d5e5f6] bg-white px-3 py-2 text-sm text-[#0a2a52] caret-[#0b6ae0] placeholder:text-[#7d93af] outline-none focus:border-[#0b6ae0] dark:border-[#1d4066] dark:bg-[#0c2542] dark:text-white dark:caret-white dark:placeholder:text-[#7d9cbd]" />
                       <p role="status" className="mt-1.5 text-sm font-bold text-[#0b6ae0] dark:text-[#5ea9fb]">
                         {bulkDetected > 0 ? `${bulkDetected} addresses detected${bulkUnique !== bulkDetected ? ` (${bulkUnique} unique)` : ""}` : "No addresses yet — paste or upload your list."}
                       </p>
@@ -1245,7 +1245,7 @@ export function TempMailApp({
                     </div>
                     <input value={savedSearch} onChange={(e) => setSavedSearch(e.target.value)}
                       placeholder="Search my addresses…" aria-label="Search my addresses"
-                      className="mt-3 h-11 w-full rounded-xl border border-[#d5e5f6] bg-white px-3 text-sm outline-none focus:border-[#0b6ae0] dark:border-[#1d4066] dark:bg-[#0c2542] dark:text-white" />
+                      className="mt-3 h-11 w-full rounded-xl border border-[#d5e5f6] bg-white px-3 text-sm text-[#0a2a52] caret-[#0b6ae0] placeholder:text-[#7d93af] outline-none focus:border-[#0b6ae0] dark:border-[#1d4066] dark:bg-[#0c2542] dark:text-white dark:caret-white dark:placeholder:text-[#7d9cbd]" />
                     {saved.length === 0 ? (
                       <p className="mt-2.5 rounded-2xl bg-[#f2f8fe] px-4 py-3 text-sm font-semibold text-[#33567d] ring-1 ring-[#e3eefc] dark:bg-[#0e2a4a] dark:text-[#cfe4fb] dark:ring-[#1d4066]">
                         No saved addresses yet — the address above is being saved to your account now.
