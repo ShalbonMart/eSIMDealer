@@ -154,14 +154,14 @@ function AuthActions({ onNavigate, stacked = false }: { onNavigate?: () => void;
         <Link
           to="/login"
           onClick={onNavigate}
-          className="flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-bold text-[#0a2a52] ring-1 ring-[#c9def5] transition hover:bg-[#eef5fd] dark:text-[#cfe4fb] dark:ring-[#1d4066] dark:hover:bg-[#123258]"
+          className="flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold text-[#0a2a52] ring-1 ring-[#c9def5] transition hover:bg-[#eef5fd] dark:text-[#cfe4fb] dark:ring-[#1d4066] dark:hover:bg-[#123258]"
         >
           <LogIn className="h-4 w-4" /> {t("auth.login")}
         </Link>
         <Link
           to="/signup"
           onClick={onNavigate}
-          className="flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-blue-500/30 transition hover:brightness-105"
+          className="flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] px-4 py-2 text-sm font-bold text-white shadow-md shadow-blue-500/30 transition hover:brightness-105"
         >
           <UserPlus className="h-4 w-4" /> {t("auth.signup")}
         </Link>
@@ -174,25 +174,25 @@ function AuthActions({ onNavigate, stacked = false }: { onNavigate?: () => void;
     <div className={cn("flex items-center gap-2", stacked && "w-full flex-col items-stretch")}>
       <span
         className={cn(
-          "flex min-h-11 min-w-0 items-center gap-2 rounded-full bg-[#eafaf0] px-3.5 py-2 text-sm font-bold text-[#0a2a52] ring-1 ring-[#bfe9cd] dark:bg-[#0e3524] dark:text-white dark:ring-[#1d5c3a]",
+          "flex min-h-10 min-w-0 items-center gap-1.5 rounded-full bg-[#eafaf0] px-3 py-1.5 text-[13px] font-bold text-[#0a2a52] ring-1 ring-[#bfe9cd] dark:bg-[#0e3524] dark:text-white dark:ring-[#1d5c3a]",
           stacked && "justify-center",
         )}
         title={user.email}
       >
         <Lock className="h-4 w-4 shrink-0 text-[#16a34a]" />
-        <span className="max-w-44 truncate">{display}</span>
+        <span className="max-w-36 truncate">{display}</span>
       </span>
-      <Link
-        to="/dashboard"
+      <a
+        href="https://esimdealer.net/dashboard/"
         onClick={onNavigate}
-        className="flex min-h-11 items-center justify-center rounded-full bg-gradient-to-b from-[#22c55e] to-[#16a34a] px-3.5 py-2.5 text-sm font-bold text-white shadow-md shadow-green-500/30 transition hover:brightness-105"
+        className="flex min-h-11 items-center justify-center rounded-full bg-gradient-to-b from-[#22c55e] to-[#16a34a] px-3.5 py-2 text-sm font-bold text-white shadow-md shadow-green-500/30 transition hover:brightness-105"
       >
         My Dashboard
-      </Link>
+      </a>
       <Link
         to="/#my-addresses"
         onClick={onNavigate}
-        className="flex min-h-11 items-center justify-center rounded-full px-3.5 py-2.5 text-sm font-bold text-[#0a2a52] ring-1 ring-[#c9def5] transition hover:bg-[#eef5fd] dark:text-[#cfe4fb] dark:ring-[#1d4066] dark:hover:bg-[#123258]"
+        className="flex min-h-11 items-center justify-center rounded-full px-3.5 py-2 text-sm font-bold text-[#0a2a52] ring-1 ring-[#c9def5] transition hover:bg-[#eef5fd] dark:text-[#cfe4fb] dark:ring-[#1d4066] dark:hover:bg-[#123258]"
       >
         {t("auth.myAddresses")}
       </Link>
@@ -202,7 +202,7 @@ function AuthActions({ onNavigate, stacked = false }: { onNavigate?: () => void;
           onNavigate?.();
           void logout().then(() => navigate("/"));
         }}
-        className="flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3.5 py-2.5 text-sm font-bold text-[#b91c1c] ring-1 ring-[#f6d5d5] transition hover:bg-[#fff1f1] dark:text-[#fca5a5] dark:ring-[#5c2a2a] dark:hover:bg-[#3a1620]"
+        className="flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-bold text-[#b91c1c] ring-1 ring-[#f6d5d5] transition hover:bg-[#fff1f1] dark:text-[#fca5a5] dark:ring-[#5c2a2a] dark:hover:bg-[#3a1620]"
       >
         <LogOut className="h-4 w-4" /> {t("auth.logout")}
       </button>
@@ -226,7 +226,7 @@ export function Header() {
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-40 mx-auto w-full max-w-6xl px-4 pb-2 pt-3 sm:px-6">
+    <header className="sticky top-0 z-40 mx-auto w-full max-w-6xl bg-[#e9f3fe]/95 px-4 pb-2 pt-3 backdrop-blur-md dark:bg-[#06182e]/95 sm:px-6">
       <div className="flex items-center justify-between gap-2 sm:gap-3">
         <Logo />
         <div className="flex items-center gap-2 sm:gap-3">
@@ -284,8 +284,8 @@ export function Header() {
             onClick={() => setMenuOpen(false)}
             className="fixed inset-0 z-40 cursor-default"
           />
-          <div className="absolute inset-x-4 top-full z-50 mt-1 rounded-3xl bg-white p-3 shadow-xl shadow-blue-900/10 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066] sm:inset-x-auto sm:right-6 sm:w-[26rem]">
-          <nav className="grid gap-1" aria-label="Menu">
+          <div className="absolute inset-x-4 top-full z-50 mt-1 rounded-2xl bg-white p-2 shadow-xl shadow-blue-900/10 ring-1 ring-white dark:bg-[#0c2542] dark:ring-[#1d4066] sm:inset-x-auto sm:right-6 sm:w-[260px]">
+          <nav className="grid gap-0.5" aria-label="Menu">
             {NAV.map(({ to, labelKey, icon: Icon, end }) => (
               <NavLink
                 key={to}
@@ -294,22 +294,22 @@ export function Header() {
                 onClick={() => setMenuOpen(false)}
                 className={({ isActive }) =>
                   cn(
-                    "flex min-h-11 items-center gap-2.5 rounded-2xl px-4 py-2.5 font-bold transition",
+                    "flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition",
                     isActive
                       ? "bg-gradient-to-b from-[#2f8ff7] to-[#0b6ae0] text-white shadow-md shadow-blue-500/30"
                       : "text-[#203d5f] hover:bg-[#eef5fd] hover:text-[#0b6ae0] dark:text-[#cfe4fb] dark:hover:bg-[#123258]",
                   )
                 }
               >
-                <Icon className="h-5 w-5" /> {t(labelKey)}
+                <Icon className="h-4 w-4" /> {t(labelKey)}
               </NavLink>
             ))}
           </nav>
-            <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#e3eefc] pt-3 dark:border-[#1d4066] lg:hidden">
+            <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#e3eefc] pt-2 dark:border-[#1d4066] lg:hidden">
               <LangToggle />
               <ThemeToggle />
             </div>
-            <div className="mt-3 border-t border-[#e3eefc] pt-3 dark:border-[#1d4066]">
+            <div className="mt-2 border-t border-[#e3eefc] pt-2 dark:border-[#1d4066]">
               <AuthActions stacked onNavigate={() => setMenuOpen(false)} />
             </div>
           </div>
@@ -326,10 +326,10 @@ export function Footer() {
       <p className="font-extrabold"><span className="text-[#0b6ae0]">eSIM</span><span className="text-[#16a34a]">Dealer</span><span className="text-[#0b6ae0]">.net</span></p>
       <p className="mt-1 text-sm text-muted-foreground">{t("footer.tag")}</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2 text-sm font-bold">
-        <a href="https://esimdealer.net" className="rounded-full bg-[#0b6ae0] px-4 py-2 text-white">← eSIMDealer.net Home</a>
-        <a href="https://esimdealer.net/proxy" className="rounded-full border border-border px-4 py-2">USA Proxy</a>
-        <a href="https://esimdealer.net/esim" className="rounded-full border border-border px-4 py-2">eSIM Shop</a>
-        <a href="https://esimdealer.net/dashboard" className="rounded-full border border-border px-4 py-2">Dashboard</a>
+        <a href="https://esimdealer.net/" className="rounded-full bg-[#0b6ae0] px-4 py-2 text-white">← eSIMDealer.net Home</a>
+        <a href="https://esimdealer.net/proxy/" className="rounded-full border border-border px-4 py-2">USA Proxy</a>
+        <a href="https://esimdealer.net/esim/" className="rounded-full border border-border px-4 py-2">eSIM Shop</a>
+        <a href="https://esimdealer.net/dashboard/" className="rounded-full border border-border px-4 py-2">Dashboard</a>
       </div>
       <p className="mt-3 text-xs text-muted-foreground">© {new Date().getFullYear()} eSIMDealer.net</p>
     </footer>

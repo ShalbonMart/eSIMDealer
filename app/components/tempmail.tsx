@@ -450,22 +450,26 @@ export function TempMailApp({
   const [msgSearch, setMsgSearch] = React.useState("");
   const [bulkBusy, setBulkBusy] = React.useState(false);
   const [bulkResult, setBulkResult] = React.useState("");
+  const bulkTokens = bulkText.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const bulkDetected = bulkTokens.length;
+  const bulkUnique = new Set(bulkTokens.map((x) => (x.includes("@") ? x : `${x}@esimdealer.net`))).size;
   const submitBulk = async () => {
     if (!bulkText.trim()) return;
     setBulkBusy(true); setBulkResult("");
     try {
       const res = await fetch("/api/addresses", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ bulk: bulkText }) });
-      const data = (await res.json()) as { error?: string; claimed?: number; alreadyMine?: number; duplicates?: number; claimedByOtherCount?: number; invalidCount?: number; claimedByOther?: string[]; invalid?: string[] };
-      if (!res.ok) { setBulkResult(data.error ?? "Something went wrong. Try again."); return; }
+      const data = (await res.json().catch(() => ({}))) as { error?: string; claimed?: number; alreadyMine?: number; duplicates?: number; claimedByOtherCount?: number; invalidCount?: number; claimedByOther?: string[]; invalid?: string[]; addresses?: unknown[] };
+      if (!res.ok) { setBulkResult(`Error: ${data.error ?? `Request failed (${res.status}). Try again.`}`); return; }
       const parts = [`${data.claimed ?? 0} claimed private`, `${data.alreadyMine ?? 0} already yours`];
       if (data.duplicates) parts.push(`${data.duplicates} duplicates skipped`);
       if (data.claimedByOtherCount) parts.push(`${data.claimedByOtherCount} already claimed by another account${data.claimedByOther?.length ? `: ${data.claimedByOther.join(", ")}` : ""}`);
       if (data.invalidCount) parts.push(`${data.invalidCount} invalid${data.invalid?.length ? `: ${data.invalid.join(", ")}` : ""}`);
-      setBulkResult(parts.join(" · "));
+      if (Array.isArray(data.addresses)) parts.push(`Saved total now: ${data.addresses.length}`);
+      setBulkResult(`Done — ${parts.join(" · ")}`);
       setBulkText("");
       void refreshSaved();
-    } catch { setBulkResult("Network error. Try again."); } finally { setBulkBusy(false); }
+    } catch (e) { setBulkResult(`Error: ${e instanceof Error ? e.message : "Network error. Try again."}`); } finally { setBulkBusy(false); }
   };
 
   /* ── Share / public access (v20) ────────────────────────────────
@@ -831,7 +835,7 @@ export function TempMailApp({
           </div>
         ) : (
           <>
-          <div className="border-b border-[#eef5fd] px-4 py-3 dark:border-[#14304f] sm:px-5">
+          <div className="relative z-0 border-b border-[#eef5fd] bg-white px-4 py-3 dark:border-[#14304f] dark:bg-[#0c2542] sm:px-5">
             <input value={msgSearch} onChange={(e) => setMsgSearch(e.target.value)}
               placeholder="Search mail by sender or subject…" aria-label="Search mail"
               className="h-11 w-full rounded-xl border border-[#d5e5f6] bg-white px-3 text-sm outline-none focus:border-[#0b6ae0] dark:border-[#1d4066] dark:bg-[#0c2542] dark:text-white" />
@@ -1223,6 +1227,9 @@ export function TempMailApp({
                       <textarea value={bulkText} onChange={(e) => setBulkText(e.target.value)} rows={4}
                         placeholder={"name1@esimdealer.net\nname2@esimdealer.net"}
                         className="mt-2 w-full rounded-xl border border-[#d5e5f6] bg-white px-3 py-2 text-sm outline-none focus:border-[#0b6ae0] dark:border-[#1d4066] dark:bg-[#0c2542] dark:text-white" />
+                      <p role="status" className="mt-1.5 text-sm font-bold text-[#0b6ae0] dark:text-[#5ea9fb]">
+                        {bulkDetected > 0 ? `${bulkDetected} addresses detected${bulkUnique !== bulkDetected ? ` (${bulkUnique} unique)` : ""}` : "No addresses yet — paste or upload your list."}
+                      </p>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         <label className="inline-flex h-10 cursor-pointer items-center rounded-xl bg-white px-3 text-sm font-bold text-[#0b6ae0] ring-1 ring-[#d5e5f6] dark:bg-[#0c2542] dark:ring-[#1d4066]">
                           Upload .txt / .csv
@@ -1231,10 +1238,10 @@ export function TempMailApp({
                         </label>
                         <button type="button" disabled={bulkBusy || !bulkText.trim()} onClick={() => void submitBulk()}
                           className="h-10 rounded-xl bg-[#65a30d] px-4 text-sm font-bold text-white transition hover:brightness-105 disabled:opacity-50">
-                          {bulkBusy ? "Claiming…" : "Claim all as mine"}
+                          {bulkBusy ? `Claiming ${bulkDetected}…` : bulkDetected > 0 ? `Claim all ${bulkDetected} as mine` : "Claim all as mine"}
                         </button>
                       </div>
-                      {bulkResult && <p role="status" className="mt-2 break-words text-sm font-semibold text-[#33567d] dark:text-[#cfe4fb]">{bulkResult}</p>}
+                      {bulkResult && <p role="status" className="mt-2 break-words rounded-xl bg-white px-3 py-2.5 text-sm font-bold text-[#0a2a52] ring-1 ring-[#bfe9cd] dark:bg-[#0c2542] dark:text-white dark:ring-[#1d5c3a]">{bulkResult}</p>}
                     </div>
                     <input value={savedSearch} onChange={(e) => setSavedSearch(e.target.value)}
                       placeholder="Search my addresses…" aria-label="Search my addresses"
