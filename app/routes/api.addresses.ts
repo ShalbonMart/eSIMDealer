@@ -60,6 +60,37 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
 
   const body = await readJsonBody(request);
+  // Bulk claim: POST { bulk: "a@esimdealer.net\nb@esimdealer.net, c" }
+  // Claims every valid address to the logged-in account (owner-only
+  // inbox via canAccessAddress). Deduped, capped at 1000 per request.
+  if (request.method === "POST" && typeof body["bulk"] === "string") {
+    const tokens = (body["bulk"] as string).split(/[\s,;]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
+    if (tokens.length === 0) return jsonError("Paste at least one address.", 400);
+    if (tokens.length > 1000) return jsonError("Too many addresses — maximum 1000 at a time.", 400);
+    const seen = new Set<string>();
+    let claimed = 0, alreadyMine = 0, duplicates = 0, otherCount = 0, invalidCount = 0;
+    const claimedByOther: string[] = [], invalid: string[] = [];
+    for (const token of tokens) {
+      const candidate = token.includes("@") ? token : `${token}@esimdealer.net`;
+      const address = normalizeAddress(candidate);
+      if (!address) { invalidCount++; if (invalid.length < 50) invalid.push(token); continue; }
+      if (seen.has(address)) { duplicates++; continue; }
+      seen.add(address);
+      try {
+        const result = await claimAddress(env.DB, user.id, address);
+        if (result === "saved") claimed++;
+        else if (result === "already-mine") alreadyMine++;
+        else { otherCount++; if (claimedByOther.length < 50) claimedByOther.push(address); }
+      } catch { invalidCount++; if (invalid.length < 50) invalid.push(token); }
+    }
+    const addresses = await listSavedAddresses(env.DB, user.id);
+    return Response.json(
+      { ok: true, claimed, alreadyMine, duplicates,
+        claimedByOtherCount: otherCount, claimedByOther,
+        invalidCount, invalid, addresses },
+      { headers: { ...noStore } },
+    );
+  }
   let addressRaw = stringField(body, "address");
   if (!addressRaw) {
     addressRaw = new URL(request.url).searchParams.get("address") ?? "";
